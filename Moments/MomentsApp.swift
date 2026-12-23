@@ -1,0 +1,72 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct MomentsApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }
+        if ProcessInfo.processInfo.arguments.contains("-testArrival") {
+            Task { await ArrivalMonitor.shared.testArrival() }
+        }
+        if ProcessInfo.processInfo.arguments.contains("-testWeather") {
+            // Not saved: only prints whether WeatherKit answers.
+            Task { @MainActor in
+                let probe = Moment(date: .now.addingTimeInterval(-3600),
+                                   coordinate: .init(latitude: 37.8199, longitude: -122.4783), altitude: nil)
+                await CaptureService.fillWeather(of: probe)
+                print("WEATHERTEST", probe.weatherLine ?? "none", "|", probe.weatherProblem ?? "ok")
+            }
+        }
+        #endif
+    }
+
+    var body: some Scene {
+        WindowGroup { MomentListView() }
+            .modelContainer(Store.container)
+    }
+}
+
+/// What a button outside the app, or a notification, asked the app to show.
+@MainActor @Observable
+final class AppState {
+    static let shared = AppState()
+    var captureRequested = false
+    var momentToOpen: Moment?
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // iOS may launch the app in the background just to report an arrival.
+        ArrivalMonitor.shared.start()
+        return true
+    }
+}
+
+#if DEBUG
+/// Simulator test data: a past moment with a photo, away from the current location.
+@MainActor
+enum SampleMoment {
+    static func insert() {
+        let moment = Moment(date: ISO8601DateFormatter().date(from: "2026-12-20T16:35:00-08:00")!,
+                            coordinate: .init(latitude: 37.8199, longitude: -122.4783), altitude: 67)
+        moment.placeName = "Golden Gate Bridge"
+        moment.temperatureC = 14.4
+        moment.condition = "Partly Cloudy"
+        moment.conditionSymbol = "cloud.sun"
+        moment.windKph = 19
+        moment.note = "Sample moment for testing."
+        moment.photo = UIGraphicsImageRenderer(size: .init(width: 1200, height: 900)).jpegData(withCompressionQuality: 0.8) { context in
+            UIColor.systemIndigo.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
+            ("SAMPLE PHOTO" as NSString).draw(at: .init(x: 80, y: 680), withAttributes: [
+                .font: UIFont.boldSystemFont(ofSize: 90), .foregroundColor: UIColor.white])
+        }
+        Store.container.mainContext.insert(moment)
+        try? Store.container.mainContext.save()
+    }
+}
+#endif

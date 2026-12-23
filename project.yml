@@ -1,0 +1,92 @@
+name: Moments
+options:
+  bundleIdPrefix: com.maclive
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 32CWL275JJ
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
+targets:
+  Moments:
+    type: application
+    platform: iOS
+    sources: [Shared, Moments, Widgets/QuickCaptureIntent.swift]
+    dependencies:
+      - target: MomentsWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments
+        # Drawn by Tools/make_icns.sh
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Moments/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [remote-notification]
+        NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "With Always, Moments can notice when you arrive somewhere and offer to save it. Nothing is saved unless you say so."
+        NSCameraUsageDescription: "Moments uses the camera when you add a photo to a moment."
+    entitlements:
+      path: Moments/Moments.entitlements
+      # The App ID also needs WeatherKit checked on its App Services tab.
+      properties:
+        com.apple.developer.weatherkit: true
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
+        aps-environment: development
+  MomentsWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.Widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGETS
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Same bundle ID as the iPhone app, so both use one App ID, WeatherKit and iCloud container.
+  MomentsMac:
+    type: application
+    platform: macOS
+    sources: [Shared, Mac, Resources/AppIcon.icns]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments
+        PRODUCT_NAME: Moments
+        PRODUCT_MODULE_NAME: MomentsMac
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconFile: AppIcon
+        LSApplicationCategoryType: public.app-category.lifestyle
+    entitlements:
+      path: Mac/MomentsMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.developer.weatherkit: true
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
+        com.apple.developer.aps-environment: development

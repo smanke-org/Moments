@@ -6,13 +6,14 @@ struct MacMomentsView: View {
     @Query(sort: \Moment.date, order: .reverse) private var moments: [Moment]
     @State private var sync = SyncWatcher.shared
     @State private var toDelete: Moment?
+    @State private var toRename: Moment?
 
     private var search: String { sync.search }
     private var selection: Moment? { moments.first { $0.id == sync.selectedID } }
 
     private var shown: [Moment] {
         guard !search.isEmpty else { return moments }
-        return moments.filter { "\($0.title) \($0.note) \($0.condition ?? "")".localizedStandardContains(search) }
+        return moments.filter { $0.matches(search) }
     }
 
     private var months: [(month: Date, moments: [Moment])] {
@@ -30,11 +31,16 @@ struct MacMomentsView: View {
                             MacMomentRow(moment: moment)
                                 .tag(moment.id)
                                 .contextMenu {
-                                    Button("Add to Journal") { JournalShare.add(moment) }
+                                    Button("Add to Journal") { JournalShare.add(JournalEntry(moment)) }
                                     if moment.photo != nil {
-                                        Button("Add to Journal with Map") { JournalShare.add(moment, withMap: true) }
+                                        Button("Add to Journal with Map") { JournalShare.add(JournalEntry(moment), withMap: true) }
+                                    }
+                                    if let day = wholeDay(of: moment) {
+                                        Button("Add Whole Day to Journal (\(day.moments.count) Moments)") { JournalShare.add(day) }
                                     }
                                     Button("Copy Text") { JournalShare.copy(moment) }
+                                    Button("Rename Place…") { toRename = moment }
+                                    if moment.journaledAt != nil { Button("Clear Journal Mark") { moment.journaledAt = nil } }
                                     Divider()
                                     Button("Delete…", role: .destructive) { toDelete = moment }
                                 }
@@ -43,7 +49,7 @@ struct MacMomentsView: View {
                 }
             }
             .onDeleteCommand { toDelete = selection }
-            .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather")
+            .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather, dates")
             .navigationSplitViewColumnWidth(min: 240, ideal: 290)
             .overlay {
                 if moments.isEmpty {
@@ -58,14 +64,21 @@ struct MacMomentsView: View {
         .onChange(of: moments, initial: true) {
             if selection == nil { sync.selectedID = moments.first?.id }
         }
+        .sheet(item: $toRename) { RenamePlaceView(moment: $0) }
         .confirmationDialog("Delete This Moment?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                             presenting: toDelete) { moment in
             Button("Delete", role: .destructive) {
                 context.delete(moment)
                 try? context.save()
             }
-        } message: { _ in Text("It's also removed from your iPhone. Journal entries aren't affected.") }
+        } message: { _ in Text("It's also removed from your other devices. Journal entries aren't affected.") }
     }
+}
+
+/// The moment's day as one entry, when there's more than one moment in it.
+@MainActor
+func wholeDay(of moment: Moment) -> JournalEntry? {
+    JournalEntry(day: moment.date).flatMap { $0.moments.count > 1 ? $0 : nil }
 }
 
 private struct MacMomentRow: View {
@@ -74,7 +87,7 @@ private struct MacMomentRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Group {
-                if let image = moment.image(maxPixels: 120) { image.resizable().scaledToFill() }
+                if let image = moment.cover?.image(maxPixels: 120) { image.resizable().scaledToFill() }
                 else { Image(systemName: moment.conditionSymbol ?? "mappin").font(.title3).foregroundStyle(.secondary) }
             }
             .frame(width: 40, height: 40)
@@ -83,6 +96,10 @@ private struct MacMomentRow: View {
                 Text(moment.title).fontWeight(.medium).lineLimit(1)
                 Text(moment.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                 if let weather = moment.weatherLine { Text(weather).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            if moment.journaledAt != nil {
+                Spacer()
+                Image(systemName: "book.closed.fill").font(.caption).foregroundStyle(.secondary).help("Sent to Journal").accessibilityLabel("Sent to Journal")
             }
         }
         .padding(.vertical, 2)

@@ -22,30 +22,33 @@ struct MomentEntity: AppEntity {
         DisplayRepresentation(title: "\(title)", subtitle: "\(date.formatted(date: .abbreviated, time: .shortened))")
     }
 
-    init(_ moment: Moment) {
-        id = moment.id
-        title = moment.title
-        journalText = moment.journalText
-        date = moment.date
-        photo = moment.photo.map { IntentFile(data: $0, filename: "moment.jpg", type: .jpeg) }
-        place = PlaceDescriptor(representations: [.coordinate(moment.location.coordinate)], commonName: moment.placeName)
-        placeName = moment.title
+    @MainActor
+    init(_ entry: JournalEntry) {
+        let first = entry.moments[0]
+        id = entry.id
+        title = entry.title
+        journalText = entry.text
+        date = entry.date
+        photo = entry.moments.lazy.compactMap { $0.cover?.load() }.first.map { IntentFile(data: $0, filename: "moment.jpg", type: .jpeg) }
+        place = PlaceDescriptor(representations: [.coordinate(first.location.coordinate)], commonName: first.placeName)
+        placeName = first.title
     }
+
+    @MainActor
+    init(_ moment: Moment) { self.init(JournalEntry(moment)) }
 }
 
 struct MomentQuery: EntityQuery {
     @MainActor
     func entities(for identifiers: [UUID]) async throws -> [MomentEntity] {
-        try Store.container.mainContext
-            .fetch(FetchDescriptor<Moment>(predicate: #Predicate { identifiers.contains($0.id) }))
-            .map(MomentEntity.init)
+        try identifiers.compactMap { try JournalPick.entry(for: $0) }.map { MomentEntity($0) }
     }
 
     @MainActor
     func suggestedEntities() async throws -> [MomentEntity] {
         var recent = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
         recent.fetchLimit = 20
-        return try Store.container.mainContext.fetch(recent).map(MomentEntity.init)
+        return try Store.container.mainContext.fetch(recent).map { MomentEntity($0) }
     }
 }
 
@@ -54,51 +57,33 @@ enum MomentIntentError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "There are no moments yet. Capture one in the Moments app first." }
 }
 
-/// The moment the shortcut's actions return: the one whose Add to Journal button was just
-/// tapped, otherwise the newest.
-@MainActor
-enum JournalPick {
-    private static var id: UUID?
-    private static var expires = Date.distantPast
-
-    static func choose(_ moment: Moment) { id = moment.id; expires = .now.addingTimeInterval(60) }
-    static func clear() { id = nil }
-
-    static func moment() throws -> Moment {
-        let context = Store.container.mainContext
-        if let id, expires > .now,
-           let picked = try context.fetch(FetchDescriptor<Moment>(predicate: #Predicate { $0.id == id })).first { return picked }
-        var latest = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-        latest.fetchLimit = 1
-        guard let moment = try context.fetch(latest).first else { throw MomentIntentError.empty }
-        return moment
-    }
-}
-
 struct GetLatestMomentIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Latest Moment"
-    static let description = IntentDescription("Gets the moment you captured most recently.")
+    static let description = IntentDescription("Gets the moment you captured most recently, and marks it as sent to Journal.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<MomentEntity> {
-        let moment = try JournalPick.moment()
-        return .result(value: MomentEntity(moment))
+        let entry = try JournalPick.entry()
+        entry.markSent()
+        return .result(value: MomentEntity(entry))
     }
 }
 
-/// Returns the photo as a list holding one JPEG on disk. Journal's Media Items silently
+/// Returns the photos as a list of JPEGs on disk. Journal's Media Items silently
 /// dropped a single in-memory image.
 struct GetLatestMomentPhotoIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Latest Moment Photo"
-    static let description = IntentDescription("Gets the photo from the moment you captured most recently.")
+    static let description = IntentDescription("Gets the photos from the moment you captured most recently.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        let moment = try JournalPick.moment()
+        let entry = try JournalPick.entry()
         // An empty list, not an error, so a shortcut still makes an entry without a photo.
-        guard let photo = moment.photo else { return .result(value: []) }
-        let url = URL.temporaryDirectory.appending(path: "moment-\(moment.id.uuidString).jpeg")
-        try photo.write(to: url, options: .atomic)
-        return .result(value: [IntentFile(fileURL: url, filename: url.lastPathComponent, type: .jpeg)])
+        let files = try entry.photos.enumerated().map { index, photo in
+            let url = URL.temporaryDirectory.appending(path: "moment-\(entry.id.uuidString)-\(index + 1).jpeg")
+            try photo.write(to: url, options: .atomic)
+            return IntentFile(fileURL: url, filename: url.lastPathComponent, type: .jpeg)
+        }
+        return .result(value: files)
     }
 }

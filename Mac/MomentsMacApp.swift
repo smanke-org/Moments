@@ -16,7 +16,9 @@ struct MomentsMacApp: App {
             .frame(minWidth: 640, minHeight: 420)
         }
             .defaultSize(width: 980, height: 720)
-        Settings { MacSettingsView() }
+        Settings {
+            if let container = sync.container { MacSettingsView().modelContainer(container) }
+        }
     }
 }
 
@@ -33,7 +35,7 @@ final class MacDelegate: NSObject, NSApplicationDelegate {
                 guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event,
                       event.endDate != nil else { return }
                 print(Date.now, "event", ["setup", "import", "export"][event.type.rawValue], event.succeeded, event.error ?? "")
-                let names = (try? ModelContext(Store.container).fetch(FetchDescriptor<Moment>()).map(\.title)) ?? []
+                let names = (try? ModelContext(Store.container).fetch(FetchDescriptor<Moment>()).map { "\($0.title), \($0.pictures.count) photos\($0.journaledAt == nil ? "" : ", sent")" }) ?? []
                 print("  moments:", names)
             }
         }
@@ -59,12 +61,14 @@ struct MacSettingsView: View {
                     Section {
                         LabeledContent("iCloud", value: cloud)
                     } footer: {
-                        Text("Moments you capture on your iPhone sync here privately through your own iCloud.")
+                        Text("Moments you capture on your other devices sync here privately through your own iCloud.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .formStyle(.grouped)
             }
+            Tab("Places", systemImage: "mappin.and.ellipse") { Form { NamedPlacesSection() }.formStyle(.grouped) }
+            Tab("Backup", systemImage: "externaldrive") { Form { BackupSection() }.formStyle(.grouped) }
         }
         .frame(minWidth: 460, minHeight: 280)
         .task { cloud = await CloudStatus.text() }

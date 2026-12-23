@@ -39,3 +39,30 @@ cat > "$CAT/Contents.json" <<'JSON'
 }
 JSON
 echo "Wrote $CAT/AppIcon.png"
+
+# Apple Watch crops its icon to a circle.
+WCAT="Watch/Assets.xcassets/AppIcon.appiconset"
+mkdir -p "$WCAT"
+sips -s format jpeg -s formatOptions 100 Resources/AppIcon-round.png --out /tmp/moments-icon.jpg >/dev/null
+sips -z 1024 1024 -s format png /tmp/moments-icon.jpg --out "$WCAT/AppIcon.png" >/dev/null
+rm -f /tmp/moments-icon.jpg
+cp Moments/Assets.xcassets/Contents.json Watch/Assets.xcassets/Contents.json
+sed 's/"ios"/"watchos"/' "$CAT/Contents.json" > "$WCAT/Contents.json"
+
+# Vision Pro stacks layers and adds depth between them.
+VCAT="Vision/Assets.xcassets/AppIcon.solidimagestack"
+mkdir -p "$VCAT"
+cp Moments/Assets.xcassets/Contents.json Vision/Assets.xcassets/Contents.json
+for layer in Front Back; do
+  dir="$VCAT/$layer.solidimagestacklayer"; mkdir -p "$dir/Content.imageset"
+  cp Moments/Assets.xcassets/Contents.json "$dir/Contents.json"
+  sips -z 1024 1024 "Resources/AppIcon-vision-$(echo $layer | tr A-Z a-z).png" --out "$dir/Content.imageset/$layer.png" >/dev/null
+  echo "{ \"images\" : [ { \"filename\" : \"$layer.png\", \"idiom\" : \"vision\", \"scale\" : \"2x\" } ], \"info\" : { \"author\" : \"xcode\", \"version\" : 1 } }" > "$dir/Content.imageset/Contents.json"
+done
+cat > "$VCAT/Contents.json" <<'JSON'
+{
+  "info" : { "author" : "xcode", "version" : 1 },
+  "layers" : [ { "filename" : "Front.solidimagestacklayer" }, { "filename" : "Back.solidimagestacklayer" } ]
+}
+JSON
+echo "Wrote the Watch and Vision Pro icons"

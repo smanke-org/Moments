@@ -1,5 +1,6 @@
 import CoreTransferable
 import MapKit
+import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,19 +8,25 @@ struct MacMomentDetail: View {
     @Bindable var moment: Moment
     @State private var isRetrying = false
     @State private var choosePhoto = false
+    @State private var isRenaming = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if let image = moment.image(maxPixels: 2000), let data = moment.photo {
-                    image.resizable().scaledToFit()
-                        .frame(maxHeight: 420)
-                        .clipShape(.rect(cornerRadius: 12))
-                        .draggable(DraggedPhoto(data: data)) { image.resizable().scaledToFit().frame(width: 160) }
-                        .help("Drag the photo into Journal or any other app")
+                let pictures = moment.pictures
+                if pictures.count == 1 {
+                    MacPicture(moment: moment, picture: pictures[0], maxPixels: 2000).frame(maxHeight: 420)
+                } else if !pictures.isEmpty {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], alignment: .leading, spacing: 10) {
+                        ForEach(pictures) { MacPicture(moment: moment, picture: $0, maxPixels: 800) }
+                    }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(moment.title).font(.largeTitle.bold())
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(moment.title).font(.largeTitle.bold())
+                        Button("Rename Place", systemImage: "pencil") { isRenaming = true }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Rename this place")
+                    }
                     Text(moment.date.formatted(date: .complete, time: .shortened)).foregroundStyle(.secondary)
                     if let weather = moment.weatherLine {
                         Label(weather, systemImage: moment.conditionSymbol ?? "cloud")
@@ -34,6 +41,9 @@ struct MacMomentDetail: View {
                         }
                     }
                     if let altitude = moment.altitudeLine { Label(altitude, systemImage: "mountain.2") }
+                    if let sent = moment.journaledAt {
+                        Label("Sent to Journal \(sent.formatted(date: .abbreviated, time: .shortened))", systemImage: "book.closed")
+                    }
                 }
                 .textSelection(.enabled)
                 VStack(alignment: .leading, spacing: 8) {
@@ -43,6 +53,7 @@ struct MacMomentDetail: View {
                         .textFieldStyle(.plain)
                         .padding(10)
                         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+                    VoiceNoteControl(moment: moment)
                 }
                 Map(initialPosition: .region(.init(center: moment.location.coordinate,
                                                    latitudinalMeters: 700, longitudinalMeters: 700))) {
@@ -58,25 +69,49 @@ struct MacMomentDetail: View {
             .frame(maxWidth: .infinity)
         }
         .toolbar {
-            Button(moment.photo == nil ? "Add Photo" : "Replace Photo", systemImage: "photo.badge.plus") { choosePhoto = true }
-                .help(moment.photo == nil ? "Add a photo" : "Replace the photo")
+            Button("Add Photos", systemImage: "photo.badge.plus") { choosePhoto = true }.help("Add photos")
             Button("Copy Text", systemImage: "doc.on.doc") { JournalShare.copy(moment) }.help("Copy the text")
-            if moment.photo == nil {
-                Button("Add to Journal", systemImage: "square.and.pencil") { JournalShare.add(moment) }
+            let day = wholeDay(of: moment)
+            if moment.photo == nil, day == nil {
+                Button("Add to Journal", systemImage: "square.and.pencil") { JournalShare.add(JournalEntry(moment)) }
                     .help("Start a Journal entry with this moment")
             } else {
                 Menu("Add to Journal", systemImage: "square.and.pencil") {
-                    Button("With Photo") { JournalShare.add(moment) }
-                    Button("With Map") { JournalShare.add(moment, withMap: true) }
-                } primaryAction: { JournalShare.add(moment) }
-                .help("Start a Journal entry with the photo, or hold for the map (Journal takes one or the other)")
+                    if moment.photo == nil {
+                        Button("This Moment") { JournalShare.add(JournalEntry(moment)) }
+                    } else {
+                        Button("With Photos") { JournalShare.add(JournalEntry(moment)) }
+                        Button("With Map") { JournalShare.add(JournalEntry(moment), withMap: true) }
+                    }
+                    if let day { Button("Whole Day (\(day.moments.count) Moments)") { JournalShare.add(day) } }
+                } primaryAction: { JournalShare.add(JournalEntry(moment)) }
+                .help("Start a Journal entry with this moment, or hold for more choices")
             }
         }
-        .fileImporter(isPresented: $choosePhoto, allowedContentTypes: [.image]) { result in
-            guard case .success(let url) = result, url.startAccessingSecurityScopedResource() else { return }
-            defer { url.stopAccessingSecurityScopedResource() }
-            guard let data = try? Data(contentsOf: url), let bitmap = NSBitmapImageRep(data: data) else { return }
-            moment.setPhoto(bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.85]))
+        .sheet(isPresented: $isRenaming) { RenamePlaceView(moment: moment) }
+        .fileImporter(isPresented: $choosePhoto, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+            for url in (try? result.get()) ?? [] where url.startAccessingSecurityScopedResource() {
+                defer { url.stopAccessingSecurityScopedResource() }
+                guard let data = try? Data(contentsOf: url), let bitmap = NSBitmapImageRep(data: data),
+                      let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { continue }
+                moment.addPhoto(jpeg)
+            }
+        }
+    }
+}
+
+private struct MacPicture: View {
+    let moment: Moment
+    let picture: Picture
+    let maxPixels: Int
+
+    var body: some View {
+        if let image = picture.image(maxPixels: maxPixels) {
+            image.resizable().scaledToFit()
+                .clipShape(.rect(cornerRadius: 12))
+                .draggable(DraggedPhoto(data: picture.load() ?? Data())) { image.resizable().scaledToFit().frame(width: 160) }
+                .help("Drag the photo into Journal or any other app")
+                .contextMenu { Button("Remove Photo", role: .destructive) { moment.removePicture(picture.id) } }
         }
     }
 }
@@ -88,30 +123,43 @@ struct DraggedPhoto: Transferable {
     }
 }
 
-/// Hands a moment to Journal's own share sheet. Journal keeps either a photo or a place
-/// from one share, never both, and drops the photo silently when it gets the two.
+/// Hands an entry to Journal's own share sheet. Journal keeps either photos or a place
+/// from one share, never both, and drops the photos silently when it gets the two.
 @MainActor
 enum JournalShare {
-    private static func items(for moment: Moment, withMap: Bool) -> [Any] {
+    private static func provider(_ data: Data, type: String, name: String? = nil) -> NSItemProvider {
         let provider = NSItemProvider()
-        let data: Data?, type: String
-        if let photo = moment.photo, !withMap {
-            (data, type) = (photo, UTType.jpeg.identifier)
-            provider.suggestedName = "moment.jpeg"
-        } else {
-            let mapItem = MKMapItem(location: moment.location, address: nil)
-            mapItem.name = moment.title
-            data = try? NSKeyedArchiver.archivedData(withRootObject: mapItem, requiringSecureCoding: true)
-            type = "com.apple.mapkit.map-item"
-        }
-        guard let data else { return [moment.shareText] }
+        provider.suggestedName = name
         provider.registerDataRepresentation(forTypeIdentifier: type, visibility: .all) { $0(data, nil); return nil }
-        return [moment.shareText, provider]
+        return provider
     }
 
-    static func add(_ moment: Moment, withMap: Bool = false) {
-        let items = items(for: moment, withMap: withMap)
+    private static func items(for entry: JournalEntry, withMap: Bool) -> [Any] {
+        let photos = withMap ? [] : entry.photos
+        if !photos.isEmpty {
+            return [entry.shareText] + photos.enumerated().map { provider($1, type: UTType.jpeg.identifier, name: "moment-\($0 + 1).jpeg") }
+        }
+        let mapItem = MKMapItem(location: entry.moments[0].location, address: nil)
+        mapItem.name = entry.moments[0].title
+        guard let data = try? NSKeyedArchiver.archivedData(withRootObject: mapItem, requiringSecureCoding: true) else { return [entry.shareText] }
+        return [entry.shareText, provider(data, type: "com.apple.mapkit.map-item")]
+    }
+
+    static func add(_ entry: JournalEntry, withMap: Bool = false) {
+        if let sent = entry.alreadySent {
+            let alert = NSAlert()
+            alert.messageText = "Send to Journal Again?"
+            let when = sent.formatted(date: .abbreviated, time: .shortened)
+            alert.informativeText = entry.moments.count == 1 ? "You sent this moment on \(when)."
+                : "At least one of these moments was already sent, most recently on \(when)."
+            alert.addButton(withTitle: "Send Again")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let items = items(for: entry, withMap: withMap)
         if let journal = NSSharingService(named: .init("com.apple.journal.JournalShareExtension")), journal.canPerform(withItems: items) {
+            Delegate.shared.moments = entry.moments.map(\.id)
+            journal.delegate = Delegate.shared
             journal.perform(withItems: items)
         } else if let view = NSApp.keyWindow?.contentView {
             NSSharingServicePicker(items: items).show(relativeTo: .zero, of: view, preferredEdge: .minY)
@@ -120,6 +168,21 @@ enum JournalShare {
 
     static func copy(_ moment: Moment) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(moment.shareText, forType: .string)
+        NSPasteboard.general.setString(JournalEntry(moment).shareText, forType: .string)
+    }
+
+    /// Marks moments once Journal accepts them. Keeps IDs, since the store can reopen meanwhile.
+    private final class Delegate: NSObject, NSSharingServiceDelegate {
+        static let shared = Delegate()
+        var moments: [UUID] = []
+
+        func sharingService(_ service: NSSharingService, didShareItems items: [Any]) {
+            let ids = moments
+            Task { @MainActor in
+                let context = Store.container.mainContext
+                (try? context.fetch(FetchDescriptor<Moment>(predicate: #Predicate { ids.contains($0.id) })))?.forEach { $0.markJournaled() }
+                try? context.save()
+            }
+        }
     }
 }

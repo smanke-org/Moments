@@ -24,5 +24,7 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Moments listens while you speak a note, and turns it into text on your Mac.</string>
 </dict>
 </plist>

@@ -18,6 +18,12 @@ final class Moment {
     /// Changes with the photo, so sync can tell without downloading it.
     private(set) var photoStamp: String?
 
+    /// Every photo after the first. The first stays in `photo`, so moments saved before there
+    /// could be several need no conversion, which two devices could otherwise both do.
+    @Relationship(deleteRule: .cascade, inverse: \MomentPhoto.moment) var morePhotos: [MomentPhoto]?
+    /// When it was last handed to Journal. Journal never says whether the entry was kept.
+    var journaledAt: Date?
+
     @Attribute(.allowsCloudEncryption) var temperatureC: Double?
     @Attribute(.allowsCloudEncryption) var condition: String?
     @Attribute(.allowsCloudEncryption) var conditionSymbol: String?
@@ -40,6 +46,15 @@ final class Moment {
     }
 
     var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
+
+    func matches(_ search: String) -> Bool {
+        let words = search.split(separator: " ")
+        let text = "\(title) \(note) \(condition ?? "") \(date.formatted(date: .complete, time: .omitted))"
+        return words.allSatisfy { text.localizedStandardContains($0) }
+    }
+
+    /// Whole seconds, so the value reads back the same from iCloud.
+    func markJournaled() { journaledAt = Date(timeIntervalSinceReferenceDate: Date.now.timeIntervalSinceReferenceDate.rounded()) }
 
     var title: String { placeName ?? String(format: "%.4f, %.4f", latitude, longitude) }
 
@@ -65,11 +80,45 @@ final class Moment {
 
     /// The text handed to Journal.
     var journalText: String {
-        let facts = [weatherLine, altitudeLine].compactMap { $0 }.joined(separator: " · ")
-        return [facts, note.trimmingCharacters(in: .whitespacesAndNewlines)]
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
+        [factsLine, trimmedNote].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
+
+    var factsLine: String { [weatherLine, altitudeLine].compactMap { $0 }.joined(separator: " · ") }
+    var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+@Model
+final class MomentPhoto {
+    var id: UUID = UUID()
+    var added: Date = Date.now
+    @Attribute(.externalStorage) var data: Data?
+    var moment: Moment?
+
+    init(data: Data) {
+        id = UUID()
+        added = .now
+        self.data = data
+    }
+}
+
+/// A name you gave a place, used for anything captured there later.
+@Model
+final class NamedPlace {
+    var id: UUID = UUID()
+    @Attribute(.allowsCloudEncryption) var name: String = ""
+    @Attribute(.allowsCloudEncryption) var latitude: Double = 0
+    @Attribute(.allowsCloudEncryption) var longitude: Double = 0
+    var changed: Date = Date.now
+
+    init(name: String, coordinate: CLLocationCoordinate2D) {
+        id = UUID()
+        self.name = name
+        latitude = coordinate.latitude
+        longitude = coordinate.longitude
+        changed = .now
+    }
+
+    var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
 }
 
 @MainActor
@@ -81,7 +130,7 @@ enum Store {
     static var container: ModelContainer {
         if let opened { return opened }
         do {
-            let container = try ModelContainer(for: Moment.self, configurations:
+            let container = try ModelContainer(for: Moment.self, MomentPhoto.self, NamedPlace.self, configurations:
                 ModelConfiguration(cloudKitDatabase: .private(cloudContainer)))
             opened = container
             return container
@@ -90,4 +139,26 @@ enum Store {
 
     /// The next use opens the store again, which makes it fetch from iCloud.
     static func close() { opened = nil }
+
+    #if DEBUG
+    /// Tests run on an empty store in memory, never on real moments.
+    static func useTemporary() {
+        opened = try! ModelContainer(for: Moment.self, MomentPhoto.self, NamedPlace.self, configurations:
+            ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    /// Opens a copy of a store from an older version, to check that it upgrades.
+    static func testUpgrade(of url: URL) {
+        do {
+            let copy = try ModelContainer(for: Moment.self, MomentPhoto.self, NamedPlace.self, configurations:
+                ModelConfiguration(url: url, cloudKitDatabase: .none))
+            for moment in try copy.mainContext.fetch(FetchDescriptor<Moment>()) {
+                print("UPGRADETEST", moment.title, moment.date, moment.weatherLine ?? "-", moment.pictures.map { $0.load()?.count ?? -1 })
+                moment.addPhoto(Data([1, 2, 3]))
+            }
+            try copy.mainContext.save()
+            print("UPGRADETEST saved, extra photos:", try copy.mainContext.fetchCount(FetchDescriptor<MomentPhoto>()))
+        } catch { print("UPGRADETEST FAIL", error) }
+    }
+    #endif
 }

@@ -18,10 +18,12 @@ final class SyncWatcher {
     /// Kept here because the views are rebuilt when the store reopens.
     var selectedID: UUID?
     var search = ""
+    /// Reopening would cut off a voice note.
+    @ObservationIgnored var isRecording = false
 
     /// What tells one version of a moment from another; photos are compared by their stamp.
     private struct Snapshot: Equatable {
-        var note: String, placeName: String?, condition: String?, photoStamp: String?
+        var note: String, placeName: String?, condition: String?, photoStamp: String?, sent: Bool
     }
 
     /// SwiftData's own container, taken from its sync events; the only way to let go of a store.
@@ -32,6 +34,7 @@ final class SyncWatcher {
     @ObservationIgnored private var token: CKServerChangeToken?
     @ObservationIgnored private var ids: [String: UUID] = [:]
     @ObservationIgnored private var remote: [UUID: Snapshot] = [:]
+    @ObservationIgnored private var others: Set<UUID> = []
     @ObservationIgnored private var remotelyDeleted: Set<UUID> = []
     /// Rises with every change in iCloud, so one difference causes one reopen at most.
     @ObservationIgnored private var version = 0
@@ -75,21 +78,29 @@ final class SyncWatcher {
             while more {
                 let result = try await database.recordZoneChanges(
                     inZoneWith: Self.zone, since: token,
-                    desiredKeys: ["CD_id", "CD_note", "CD_placeName", "CD_condition", "CD_photoStamp"])
+                    desiredKeys: ["CD_id", "CD_note", "CD_placeName", "CD_condition", "CD_photoStamp", "CD_journaledAt"])
                 for (recordID, change) in result.modificationResultsByID {
-                    guard let record = try? change.get().record, record.recordType == "CD_Moment",
+                    guard let record = try? change.get().record,
                           let id = (record["CD_id"] as? String).flatMap(UUID.init(uuidString:)) else { continue }
                     ids[recordID.recordName] = id
                     remotelyDeleted.remove(id)
+                    // Later photos and place names only need to be here; the moments are compared.
+                    guard record.recordType == "CD_Moment" else {
+                        others.insert(id)
+                        version += 1
+                        continue
+                    }
                     remote[id] = Snapshot(note: record.encryptedValues["CD_note"] as? String ?? "",
                                           placeName: record.encryptedValues["CD_placeName"] as? String,
                                           condition: record.encryptedValues["CD_condition"] as? String,
-                                          photoStamp: record["CD_photoStamp"] as? String)
+                                          photoStamp: record["CD_photoStamp"] as? String,
+                                          sent: record["CD_journaledAt"] != nil)
                     version += 1
                 }
                 for deletion in result.deletions {
                     guard let id = ids.removeValue(forKey: deletion.recordID.recordName) else { continue }
                     remote[id] = nil
+                    others.remove(id)
                     remotelyDeleted.insert(id)
                     version += 1
                 }
@@ -97,16 +108,20 @@ final class SyncWatcher {
                 more = result.moreComing
             }
         } catch {
-            if (error as? CKError)?.code == .changeTokenExpired { token = nil; ids = [:]; remote = [:] }
+            if (error as? CKError)?.code == .changeTokenExpired { token = nil; ids = [:]; remote = [:]; others = [] }
             log("check failed: \(error)")
         }
     }
 
     private func differs() -> Bool {
         guard let moments = try? container?.mainContext.fetch(FetchDescriptor<Moment>()) else { return false }
-        let here = Dictionary(moments.map { ($0.id, Snapshot(note: $0.note, placeName: $0.placeName, condition: $0.condition, photoStamp: $0.photoStamp)) },
+        let here = Dictionary(moments.map { ($0.id, Snapshot(note: $0.note, placeName: $0.placeName, condition: $0.condition, photoStamp: $0.photoStamp, sent: $0.journaledAt != nil)) },
                               uniquingKeysWith: { first, _ in first })
         // A moment deleted here stays in `remote` until that deletion uploads and comes back.
+        let context = container?.mainContext
+        let extras = Set(((try? context?.fetch(FetchDescriptor<MomentPhoto>())) ?? []).map(\.id)
+            + ((try? context?.fetch(FetchDescriptor<NamedPlace>())) ?? []).map(\.id))
+        if !others.isSubset(of: extras) || !remotelyDeleted.isDisjoint(with: extras) { return true }
         return remote.contains { here[$0.key] != $0.value } || !remotelyDeleted.isDisjoint(with: here.keys)
     }
 
@@ -116,7 +131,7 @@ final class SyncWatcher {
         guard version != reopenedAtVersion, differs() else { differsSince = nil; return }
         let since = differsSince ?? .now
         differsSince = since
-        guard Date.now.timeIntervalSince(since) > 3, Date.now.timeIntervalSince(lastKey) > 6, NSApp.modalWindow == nil,
+        guard Date.now.timeIntervalSince(since) > 3, Date.now.timeIntervalSince(lastKey) > 6, NSApp.modalWindow == nil, !isRecording,
               !NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { return }
         log("reopening")
         reopenedAtVersion = version

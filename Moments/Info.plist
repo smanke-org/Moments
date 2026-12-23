@@ -26,6 +26,8 @@
 	<string>With Always, Moments can notice when you arrive somewhere and offer to save it. Nothing is saved unless you say so.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Moments saves where you are, and looks up the local weather, when you capture a moment.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Moments listens while you speak a note, and turns it into text on your device.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -3,28 +3,20 @@ import MapKit
 import SwiftData
 import WeatherKit
 
-enum CaptureError: LocalizedError {
-    case locationDenied, noLocation
-
-    var errorDescription: String? {
-        switch self {
-        case .locationDenied: "Moments isn't allowed to use your location. You can change that in Settings."
-        case .noLocation: "Couldn't find your location. Try again in a moment."
-        }
-    }
-}
-
 struct Arrival {
+    /// Set by the watch, so a capture that reaches the phone twice is saved once.
+    var id: UUID?
     var date: Date
     var coordinate: CLLocationCoordinate2D
     var placeName: String?
+    var altitude: Double?
 }
 
 @MainActor
 enum CaptureService {
     /// Saves the place first, so a weather or network failure never loses a moment.
     static func capture() async throws -> Moment {
-        let fix = try await currentLocation()
+        let fix = try await LocationFix.current()
         let moment = Moment(date: .now, coordinate: fix.coordinate,
                             altitude: fix.verticalAccuracy > 0 ? fix.altitude : nil)
         let context = Store.container.mainContext
@@ -38,7 +30,8 @@ enum CaptureService {
 
     /// Saves a place the phone already noticed, dated when you got there.
     static func save(arrival: Arrival) async throws -> Moment {
-        let moment = Moment(date: arrival.date, coordinate: arrival.coordinate, altitude: nil)
+        let moment = Moment(date: arrival.date, coordinate: arrival.coordinate, altitude: arrival.altitude)
+        if let id = arrival.id { moment.id = id }
         moment.placeName = arrival.placeName
         let context = Store.container.mainContext
         context.insert(moment)
@@ -76,36 +69,15 @@ enum CaptureService {
         }
     }
 
+    /// Your own name for the place if you gave it one, otherwise Apple's.
     static func placeName(for location: CLLocation) async -> String? {
+        if let named = PlaceNames.near(location) { return named.name }
+        return await lookedUpName(for: location)
+    }
+
+    static func lookedUpName(for location: CLLocation) async -> String? {
         guard let request = MKReverseGeocodingRequest(location: location),
               let item = try? await request.mapItems.first else { return nil }
         return item.name ?? item.address?.shortAddress
-    }
-
-    /// Waits up to 12 seconds for a precise fix, then settles for the best one seen.
-    private static func currentLocation() async throws -> CLLocation {
-        let manager = CLLocationManager()
-        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
-        let search = Task { () throws -> CLLocation? in
-            var best: CLLocation?
-            do {
-                for try await update in CLLocationUpdate.liveUpdates() {
-                    if update.authorizationDenied || update.authorizationDeniedGlobally { throw CaptureError.locationDenied }
-                    guard let fix = update.location, fix.timestamp.timeIntervalSinceNow > -30 else { continue }
-                    if best.map({ fix.horizontalAccuracy <= $0.horizontalAccuracy }) ?? true { best = fix }
-                    if fix.horizontalAccuracy <= 25 { break }
-                }
-            } catch is CancellationError {}
-            return best
-        }
-        let timeout = Task {
-            // Don't count the time spent answering the permission prompt.
-            while manager.authorizationStatus == .notDetermined { try await Task.sleep(for: .milliseconds(300)) }
-            try await Task.sleep(for: .seconds(12))
-            search.cancel()
-        }
-        defer { timeout.cancel() }
-        guard let fix = try await search.value else { throw CaptureError.noLocation }
-        return fix
     }
 }

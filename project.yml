@@ -4,13 +4,15 @@ options:
   deploymentTarget:
     iOS: "26.0"
     macOS: "26.0"
+    watchOS: "26.0"
+    visionOS: "26.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 32CWL275JJ
-    MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   Moments:
     type: application
@@ -18,6 +20,7 @@ targets:
     sources: [Shared, Moments, Widgets/QuickCaptureIntent.swift]
     dependencies:
       - target: MomentsWidgets
+      - target: MomentsWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments
@@ -37,6 +40,7 @@ targets:
         NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
         NSLocationAlwaysAndWhenInUseUsageDescription: "With Always, Moments can notice when you arrive somewhere and offer to save it. Nothing is saved unless you say so."
         NSCameraUsageDescription: "Moments uses the camera when you add a photo to a moment."
+        NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your device."
     entitlements:
       path: Moments/Moments.entitlements
       # The App ID also needs WeatherKit checked on its App Services tab.
@@ -62,6 +66,77 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Sends captures to the iPhone, which adds the weather, so it needs no iCloud or WeatherKit.
+  MomentsWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch, Shared/LocationFix.swift, Shared/WatchMessage.swift, Widgets/QuickCaptureIntent.swift]
+    dependencies:
+      - target: MomentsWatchWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.maclive.Moments
+        NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
+        CFBundleURLTypes: [{CFBundleURLName: com.maclive.Moments, CFBundleURLSchemes: [moments]}]
+  MomentsWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources: [WatchWidgets, Widgets/QuickCaptureIntent.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.watchkitapp.Widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGETS
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  MomentsVision:
+    type: application
+    platform: visionOS
+    sources:
+      - Shared
+      - path: Moments
+        excludes: [Assets.xcassets, Info.plist, Moments.entitlements]
+      - Vision
+      - Widgets/QuickCaptureIntent.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments
+        PRODUCT_NAME: Moments
+        PRODUCT_MODULE_NAME: MomentsVision
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "7"
+    info:
+      path: Vision/Info.plist
+      properties:
+        CFBundleDisplayName: Moments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIBackgroundModes: [remote-notification]
+        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
+        NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
+        NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your device."
+        NSPhotoLibraryUsageDescription: "Moments adds the photos you take with the top button to the moment you're viewing. It only uses photos taken while it's waiting for one."
+    entitlements:
+      path: Vision/Moments.entitlements
+      properties:
+        com.apple.developer.weatherkit: true
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
+        aps-environment: development
   # Same bundle ID as the iPhone and iPad app, so both use one App ID, WeatherKit and iCloud container.
   MomentsMac:
     type: application
@@ -81,12 +156,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconFile: AppIcon
         LSApplicationCategoryType: public.app-category.lifestyle
+        NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your Mac."
     entitlements:
       path: Mac/MomentsMac.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
-        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.device.audio-input: true
         com.apple.developer.weatherkit: true
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]

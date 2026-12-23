@@ -1,3 +1,4 @@
+#if os(iOS)
 import CoreLocation
 import SwiftData
 import UserNotifications
@@ -158,3 +159,4 @@ final class ArrivalMonitor: NSObject, CLLocationManagerDelegate, UNUserNotificat
     }
     #endif
 }
+#endif

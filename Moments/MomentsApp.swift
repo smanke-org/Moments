@@ -8,9 +8,13 @@ struct MomentsApp: App {
     init() {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }
+        if ProcessInfo.processInfo.arguments.contains("-selfTest") { Task { await SelfTest.run() } }
+        if let path = UserDefaults.standard.string(forKey: "testUpgrade") { Store.testUpgrade(of: URL(filePath: path)) }
+        #if os(iOS)
         if ProcessInfo.processInfo.arguments.contains("-testArrival") {
             Task { await ArrivalMonitor.shared.testArrival() }
         }
+        #endif
         if ProcessInfo.processInfo.arguments.contains("-testSync") {
             // Adds a temporary moment, then deletes it, to watch both arrive on the Mac.
             Task { @MainActor in
@@ -18,7 +22,12 @@ struct MomentsApp: App {
                 let moment = Moment(date: .now, coordinate: .init(latitude: 0, longitude: 0), altitude: nil)
                 moment.placeName = "SYNC TEST"
                 try? await Task.sleep(for: .seconds(4))
-                context.insert(moment); try? context.save(); print("SYNCTEST added", Date.now)
+                context.insert(moment)
+                for color in [UIColor.red, .green, .blue] {
+                    moment.addPhoto(UIGraphicsImageRenderer(size: .init(width: 300, height: 200)).jpegData(withCompressionQuality: 0.8) { color.setFill(); $0.fill(.init(x: 0, y: 0, width: 300, height: 200)) })
+                }
+                moment.markJournaled()
+                try? context.save(); print("SYNCTEST added", Date.now)
                 try? await Task.sleep(for: .seconds(20))
                 context.delete(moment); try? context.save(); print("SYNCTEST deleted", Date.now)
                 try? await Task.sleep(for: .seconds(8))
@@ -54,8 +63,11 @@ final class AppState {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        #if os(iOS)
         // iOS may launch the app in the background just to report an arrival.
         ArrivalMonitor.shared.start()
+        WatchLink.shared.start()
+        #endif
         return true
     }
 }

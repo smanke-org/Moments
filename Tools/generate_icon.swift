@@ -14,7 +14,10 @@ import AppKit
 
 let textColor = NSColor.white
 
-func renderIcon(includeName: Bool, fullBleed: Bool = false) -> NSImage {
+/// `centered` leaves out the 27, which a round icon would cut off. Vision Pro draws the
+/// background and the symbol as separate layers.
+func renderIcon(includeName: Bool, fullBleed: Bool = false, centered: Bool = false,
+                background: Bool = true, symbol: Bool = true) -> NSImage {
 let canvas: CGFloat = 1024
 let image = NSImage(size: NSSize(width: canvas, height: canvas))
 
@@ -45,6 +48,7 @@ let bodyColors = [
     NSColor(srgbRed: 0.96, green: 0.47, blue: 0.36, alpha: 1.0).cgColor,
 ] as CFArray
 let bodyGradient = CGGradient(colorsSpace: colorSpace, colors: bodyColors, locations: [0.0, 0.55, 1.0])!
+if background {
 ctx.drawLinearGradient(
     bodyGradient,
     start: CGPoint(x: tile.minX, y: tile.maxY),
@@ -65,6 +69,7 @@ gloss.closeSubpath()
 ctx.addPath(gloss)
 ctx.setFillColor(NSColor.white.withAlphaComponent(0.10).cgColor)
 ctx.fillPath()
+}
 
 ctx.restoreGState()
 
@@ -96,17 +101,19 @@ let numberCenter = CGPoint(
     x: tile.minX + numberInset + numberBox.width / 2,
     y: tile.maxY - numberInset - numberBox.height / 2
 )
+if !centered {
 ctx.saveGState()
 ctx.translateBy(x: numberCenter.x, y: numberCenter.y)
 ctx.rotate(by: .pi / 4)
 draw(number, size: numberSize, at: CGPoint(x: -numberBox.width / 2, y: -numberBox.height / 2))
 ctx.restoreGState()
+}
 
 // The element symbol, centered. Without the name below it, it grows and recenters to
 // fill the tile.
 // A two-letter symbol is wider than M3's "M³", so the nameless variant can't grow as far without
 // running into the 27; it sits a little below center to clear it.
-drawSymbol("Mo", in: tile, includeName: includeName, ctx: ctx)
+if symbol { drawSymbol("Mo", in: tile, includeName: includeName, ctx: ctx, centered: centered) }
 
 // Name along the bottom.
 if includeName {
@@ -131,7 +138,7 @@ return image
 /// Without the name (the 16-64pt variant) it grows a little and sits just below center,
 /// clear of the 27.
 func drawSymbol(_ symbol: String, in tile: CGRect, includeName: Bool, ctx: CGContext,
-                superscript: String? = nil) {
+                superscript: String? = nil, centered: Bool = false) {
     let side = tile.width
     let capTarget = side * (includeName ? 0.435 : 0.46)
     let maxWidth = side * (includeName ? 0.66 : 0.70)
@@ -157,7 +164,7 @@ func drawSymbol(_ symbol: String, in tile: CGRect, includeName: Bool, ctx: CGCon
     let capHeight = font(size).capHeight
     let main = ink(symbol, size)
     let x = tile.midX - totalWidth(size) / 2 - main.minX
-    let baseline = includeName ? tile.minY + side * 0.29 : tile.midY - capHeight / 2 - side * 0.07
+    let baseline = includeName ? tile.minY + side * 0.29 : tile.midY - capHeight / 2 - (centered ? 0 : side * 0.07)
 
     ctx.saveGState()
     ctx.textMatrix = .identity
@@ -189,3 +196,7 @@ try write(renderIcon(includeName: true), to: "Resources/AppIcon.png")
 try write(renderIcon(includeName: false), to: "Resources/AppIcon-small.png")
 // The iPhone icon: the full tile, square and edge to edge (iOS rounds the corners).
 try write(renderIcon(includeName: true, fullBleed: true), to: "Resources/AppIcon-iOS.png")
+// Apple Watch and Vision Pro cut the icon into a circle.
+try write(renderIcon(includeName: false, fullBleed: true, centered: true), to: "Resources/AppIcon-round.png")
+try write(renderIcon(includeName: false, fullBleed: true, centered: true, symbol: false), to: "Resources/AppIcon-vision-back.png")
+try write(renderIcon(includeName: false, fullBleed: true, centered: true, background: false), to: "Resources/AppIcon-vision-front.png")

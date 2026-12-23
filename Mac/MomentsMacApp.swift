@@ -69,6 +69,7 @@ struct MacSettingsView: View {
             }
             Tab("Places", systemImage: "mappin.and.ellipse") { Form { NamedPlacesSection() }.formStyle(.grouped) }
             Tab("Backup", systemImage: "externaldrive") { Form { BackupSection() }.formStyle(.grouped) }
+            Tab("Privacy", systemImage: "hand.raised") { PrivacyPolicyView() }
         }
         .frame(minWidth: 460, minHeight: 280)
         .task { cloud = await CloudStatus.text() }

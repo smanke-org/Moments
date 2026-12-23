@@ -7,7 +7,7 @@ import WatchConnectivity
 final class PhoneLink: NSObject, WCSessionDelegate {
     static let shared = PhoneLink()
 
-    struct Status { var id: UUID, title: String, detail: String }
+    struct Status { var id: UUID, title: String, detail: String, showsWeather = false }
     private(set) var last: Status?
 
     private var pending: [WatchCapture] {
@@ -30,7 +30,7 @@ final class PhoneLink: NSObject, WCSessionDelegate {
             Task { @MainActor in
                 guard let title else { return self.queue(capture) }
                 self.pending.removeAll { $0.id == capture.id }
-                if self.last?.id == capture.id { self.last = Status(id: capture.id, title: title, detail: weather.isEmpty ? "Saved" : weather) }
+                if self.last?.id == capture.id { self.last = Status(id: capture.id, title: title, detail: weather.isEmpty ? "Saved" : weather, showsWeather: !weather.isEmpty) }
             }
         }, errorHandler: { _ in Task { @MainActor in self.queue(capture) } })
     }

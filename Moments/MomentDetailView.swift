@@ -12,7 +12,6 @@ struct MomentDetailView: View {
     @State private var isRenaming = false
     @State private var journal = JournalButton()
     @State private var showCamera = false
-    @State private var showShare = false
     @State private var isRetrying = false
 
     var body: some View {
@@ -43,7 +42,7 @@ struct MomentDetailView: View {
                     .disabled(isRetrying)
                 }
             } header: { Text("Weather") } footer: {
-                Link("\u{F8FF} Weather and other data sources", destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!)
+                Link("\(WeatherCredit.mark) and other data sources", destination: WeatherCredit.url)
                     .font(.footnote)
             }
             Section("Photos") {
@@ -77,7 +76,7 @@ struct MomentDetailView: View {
         .navigationTitle(moment.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Share", systemImage: "square.and.arrow.up") { showShare = true }
+            Button("Share", systemImage: "square.and.arrow.up") { journal.sharing = JournalEntry(moment) }
             Menu("More", systemImage: "ellipsis") {
                 Button("Rename Place", systemImage: "pencil") { isRenaming = true }
                 if moment.journaledAt != nil {
@@ -101,7 +100,6 @@ struct MomentDetailView: View {
         .journalConfirmation(journal)
         .sheet(isPresented: $isRenaming) { RenamePlaceView(moment: moment) }
         .fullScreenCover(item: $viewing) { PhotoViewer(moment: moment, shown: $0.id) }
-        .sheet(isPresented: $showShare) { ShareSheet(items: shareItems) { JournalEntry(moment).markSent() } }
         #if os(iOS)
         .fullScreenCover(isPresented: $showCamera) { CameraView { save($0) }.ignoresSafeArea() }
         #endif
@@ -121,16 +119,6 @@ struct MomentDetailView: View {
         guard let data = image.jpegData(compressionQuality: 0.85) else { return }
         moment.addPhoto(data)
         try? context.save()
-    }
-
-    private var shareItems: [Any] {
-        let entry = JournalEntry(moment)
-        // Journal keeps photos or a place, never both, and drops the photos if it gets the two.
-        let images = entry.photos.compactMap(UIImage.init)
-        if !images.isEmpty { return [entry.shareText] + images }
-        let mapItem = MKMapItem(location: moment.location, address: nil)
-        mapItem.name = moment.title
-        return [entry.shareText, mapItem]
     }
 }
 
@@ -190,19 +178,6 @@ private struct PhotoViewer: View {
         let left = moment.pictures
         if left.isEmpty { dismiss() } else { shown = left[min(before, left.count - 1)].id }
     }
-}
-
-struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-    let onJournal: () -> Void
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        sheet.completionWithItemsHandler = { activity, completed, _, _ in
-            if completed, activity?.rawValue == "com.apple.journal.JournalShareExtension" { onJournal() }
-        }
-        return sheet
-    }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 #if os(iOS)

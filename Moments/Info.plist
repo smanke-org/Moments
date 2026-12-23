@@ -28,6 +28,8 @@
 	<string>Moments saves where you are, and looks up the local weather, when you capture a moment.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Moments listens while you speak a note, and turns it into text on your device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Moments saves a photo to your library when you choose Save Image.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

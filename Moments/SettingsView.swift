@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(journalShortcutKey) private var journalShortcut = defaultJournalShortcut
+    @AppStorage(journalUsesShortcutKey) private var usesShortcut = false
     #if os(iOS)
     @State private var arrivals = ArrivalMonitor.shared
     #endif
@@ -32,11 +33,15 @@ struct SettingsView: View {
                 }
                 #endif
                 Section {
-                    LabeledContent("Shortcut") {
-                        TextField(defaultJournalShortcut, text: $journalShortcut).multilineTextAlignment(.trailing)
+                    Toggle("Use a Shortcut", isOn: $usesShortcut)
+                    if usesShortcut {
+                        LabeledContent("Name") {
+                            TextField(defaultJournalShortcut, text: $journalShortcut).multilineTextAlignment(.trailing)
+                        }
+                        NavigationLink("How to Make It") { ShortcutGuide(name: journalShortcut) }
                     }
                 } header: { Text("Add to Journal") } footer: {
-                    Text("The name of your shortcut that makes Journal entries. The Add to Journal button runs it with the moment you're viewing, or a whole day from the list.")
+                    Text("Add to Journal opens the share sheet, where you choose Journal. A shortcut you make once can do it in one tap and keep the moment's original date.")
                 }
                 NamedPlacesSection()
                 BackupSection()
@@ -44,6 +49,10 @@ struct SettingsView: View {
                     LabeledContent("iCloud", value: cloud)
                 } header: { Text("Sync") } footer: {
                     Text("Your moments sync privately through your own iCloud between your devices.")
+                }
+                Section("About") {
+                    NavigationLink("Privacy Policy") { PrivacyPolicyView() }
+                    Link("\(WeatherCredit.mark) Data Sources", destination: WeatherCredit.url)
                 }
             }
             .navigationTitle("Settings")
@@ -66,5 +75,31 @@ struct SettingsView: View {
             Label(text, systemImage: "exclamationmark.triangle").font(.subheadline)
             Button("Open \(UIDevice.current.model) Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }.font(.subheadline)
         }
+    }
+}
+
+private struct ShortcutGuide: View {
+    @Environment(\.openURL) private var openURL
+    let name: String
+
+    var body: some View {
+        Form {
+            Section {
+                step(1, "In Shortcuts, make a new shortcut named \"\(name.isEmpty ? defaultJournalShortcut : name)\".")
+                step(2, "Add **Get Latest Moment** from Moments.")
+                step(3, "Add **Get Latest Moment Photo** from Moments.")
+                step(4, "Add **Create Entry** from Journal.")
+                step(5, "In Create Entry, set Message to the moment's Journal Text, Title to its Title, Date to its Date, and Media Items to Get Latest Moment Photo.")
+            } footer: {
+                Text("Shortcuts may ask for permission the first time. Entries made this way have no map.")
+            }
+            Button("Open Shortcuts") { openURL(URL(string: "shortcuts://create-shortcut")!) }
+        }
+        .navigationTitle("Journal Shortcut")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        Label { Text(text) } icon: { Image(systemName: "\(number).circle.fill") }
     }
 }

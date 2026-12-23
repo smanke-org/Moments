@@ -61,7 +61,7 @@ struct MacMomentDetail: View {
                 }
                 .frame(height: 240)
                 .clipShape(.rect(cornerRadius: 12))
-                Link("\u{F8FF} Weather and other data sources", destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!)
+                Link("\(WeatherCredit.mark) and other data sources", destination: WeatherCredit.url)
                     .font(.footnote)
             }
             .padding(24)
@@ -123,7 +123,7 @@ struct DraggedPhoto: Transferable {
     }
 }
 
-/// Hands an entry to Journal's own share sheet. Journal keeps either photos or a place
+/// Opens the share menu, where Journal is a choice. Journal keeps either photos or a place
 /// from one share, never both, and drops the photos silently when it gets the two.
 @MainActor
 enum JournalShare {
@@ -142,7 +142,7 @@ enum JournalShare {
         let mapItem = MKMapItem(location: entry.moments[0].location, address: nil)
         mapItem.name = entry.moments[0].title
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: mapItem, requiringSecureCoding: true) else { return [entry.shareText] }
-        return [entry.shareText, provider(data, type: "com.apple.mapkit.map-item")]
+        return [entry.shareText, provider(data, type: MKMapItemTypeIdentifier)]
     }
 
     static func add(_ entry: JournalEntry, withMap: Bool = false) {
@@ -156,15 +156,17 @@ enum JournalShare {
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
-        let items = items(for: entry, withMap: withMap)
-        if let journal = NSSharingService(named: .init("com.apple.journal.JournalShareExtension")), journal.canPerform(withItems: items) {
-            Delegate.shared.moments = entry.moments.map(\.id)
-            journal.delegate = Delegate.shared
-            journal.perform(withItems: items)
-        } else if let view = NSApp.keyWindow?.contentView {
-            NSSharingServicePicker(items: items).show(relativeTo: .zero, of: view, preferredEdge: .minY)
-        }
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: \.isVisible), let view = window.contentView else { return }
+        Delegate.shared.moments = entry.moments.map(\.id)
+        let picker = NSSharingServicePicker(items: items(for: entry, withMap: withMap))
+        picker.delegate = Delegate.shared
+        self.picker = picker
+        let mouse = view.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        let spot = view.bounds.contains(mouse) ? mouse : NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+        picker.show(relativeTo: NSRect(origin: spot, size: .init(width: 1, height: 1)), of: view, preferredEdge: .minY)
     }
+
+    private static var picker: NSSharingServicePicker?
 
     static func copy(_ moment: Moment) {
         NSPasteboard.general.clearContents()
@@ -172,9 +174,13 @@ enum JournalShare {
     }
 
     /// Marks moments once Journal accepts them. Keeps IDs, since the store can reopen meanwhile.
-    private final class Delegate: NSObject, NSSharingServiceDelegate {
+    private final class Delegate: NSObject, NSSharingServicePickerDelegate, NSSharingServiceDelegate {
         static let shared = Delegate()
         var moments: [UUID] = []
+
+        func sharingServicePicker(_ picker: NSSharingServicePicker, delegateFor service: NSSharingService) -> NSSharingServiceDelegate? {
+            service.title.localizedCaseInsensitiveContains("journal") ? self : nil
+        }
 
         func sharingService(_ service: NSSharingService, didShareItems items: [Any]) {
             let ids = moments

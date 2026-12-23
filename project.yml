@@ -11,13 +11,13 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 32CWL275JJ
-    MARKETING_VERSION: "0.4.0"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "0.4.1"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   Moments:
     type: application
     platform: iOS
-    sources: [Shared, Moments, Widgets/QuickCaptureIntent.swift]
+    sources: [Shared, Moments, Widgets/QuickCaptureIntent.swift, Resources/PrivacyInfo.xcprivacy, {path: PRIVACY.md, buildPhase: resources}]
     dependencies:
       - target: MomentsWidgets
       - target: MomentsWatch
@@ -39,6 +39,7 @@ targets:
         UIBackgroundModes: [remote-notification]
         NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
         NSLocationAlwaysAndWhenInUseUsageDescription: "With Always, Moments can notice when you arrive somewhere and offer to save it. Nothing is saved unless you say so."
+        NSPhotoLibraryAddUsageDescription: "Moments saves a photo to your library when you choose Save Image."
         NSCameraUsageDescription: "Moments uses the camera when you add a photo to a moment."
         NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your device."
     entitlements:
@@ -52,7 +53,7 @@ targets:
   MomentsWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets]
+    sources: [Widgets, Resources/PrivacyInfo.xcprivacy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.Widgets
@@ -70,7 +71,7 @@ targets:
   MomentsWatch:
     type: application
     platform: watchOS
-    sources: [Watch, Shared/LocationFix.swift, Shared/WatchMessage.swift, Widgets/QuickCaptureIntent.swift]
+    sources: [Watch, Shared/LocationFix.swift, Shared/WatchMessage.swift, Widgets/QuickCaptureIntent.swift, Resources/PrivacyInfo.xcprivacy]
     dependencies:
       - target: MomentsWatchWidgets
     settings:
@@ -90,7 +91,7 @@ targets:
   MomentsWatchWidgets:
     type: app-extension
     platform: watchOS
-    sources: [WatchWidgets, Widgets/QuickCaptureIntent.swift]
+    sources: [WatchWidgets, Widgets/QuickCaptureIntent.swift, Resources/PrivacyInfo.xcprivacy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.watchkitapp.Widgets
@@ -111,6 +112,8 @@ targets:
       - path: Moments
         excludes: [Assets.xcassets, Info.plist, Moments.entitlements]
       - Vision
+      - Resources/PrivacyInfo.xcprivacy
+      - {path: PRIVACY.md, buildPhase: resources}
       - Widgets/QuickCaptureIntent.swift
     settings:
       base:
@@ -129,6 +132,7 @@ targets:
         UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
         NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
         NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your device."
+        NSPhotoLibraryAddUsageDescription: "Moments saves a photo to your library when you choose Save Image."
         NSPhotoLibraryUsageDescription: "Moments adds the photos you take with the top button to the moment you're viewing. It only uses photos taken while it's waiting for one."
     entitlements:
       path: Vision/Moments.entitlements
@@ -141,7 +145,7 @@ targets:
   MomentsMac:
     type: application
     platform: macOS
-    sources: [Shared, Mac, Resources/AppIcon.icns]
+    sources: [Shared, Mac, Resources/AppIcon.icns, Resources/PrivacyInfo.xcprivacy, {path: PRIVACY.md, buildPhase: resources}]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments

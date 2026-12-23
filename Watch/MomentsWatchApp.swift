@@ -23,6 +23,7 @@ struct WatchCaptureView: View {
     @State private var app = AppState.shared
     @State private var isCapturing = false
     @State private var problem: String?
+    @State private var showsCredit = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -39,6 +40,7 @@ struct WatchCaptureView: View {
             status.font(.footnote).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8).frame(minHeight: 44)
         }
         .navigationTitle("Moments")
+        .sheet(isPresented: $showsCredit) { WeatherCreditView() }
         .onChange(of: app.captureRequested, initial: true) { _, requested in
             guard requested else { return }
             app.captureRequested = false
@@ -53,6 +55,11 @@ struct WatchCaptureView: View {
             VStack(spacing: 1) {
                 Text(last.title).bold()
                 Text(last.detail).foregroundStyle(.secondary)
+                if last.showsWeather {
+                    Button("\u{F8FF} Weather") { showsCredit = true }
+                        .buttonStyle(.plain).font(.caption2).foregroundStyle(.secondary)
+                        .accessibilityLabel("Apple Weather, data sources")
+                }
             }
         } else { Text("Saves the place, time and weather").foregroundStyle(.secondary) }
     }
@@ -72,6 +79,20 @@ struct WatchCaptureView: View {
                 problem = error.localizedDescription
                 WKInterfaceDevice.current().play(.failure)
             }
+        }
+    }
+}
+
+private struct WeatherCreditView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("\u{F8FF} Weather").font(.headline)
+                Text("Weather comes from Apple Weather and other data sources, listed at:")
+                Link("weatherkit.apple.com/legal-attribution.html", destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!)
+            }
+            .font(.footnote)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

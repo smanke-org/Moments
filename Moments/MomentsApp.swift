@@ -7,6 +7,7 @@ struct MomentsApp: App {
 
     init() {
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-useShortcut") { UserDefaults.standard.set(true, forKey: journalUsesShortcutKey) }
         if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }
         if ProcessInfo.processInfo.arguments.contains("-selfTest") { Task { await SelfTest.run() } }
         if let path = UserDefaults.standard.string(forKey: "testUpgrade") { Store.testUpgrade(of: URL(filePath: path)) }

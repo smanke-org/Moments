@@ -29,19 +29,21 @@ There is no download yet. Moments is an early version that you build yourself; s
 
 ## Using it with Journal
 
-**On the Mac:** select a moment and click **Add to Journal**. Journal accepts either a photo or a map from one share, so Moments sends the photos when there are any. Hold the button to send the map instead, or the whole day. Journal dates these entries today; older moments include their own date in the text.
+**On the Mac:** select a moment, click **Add to Journal** and choose Journal in the share menu. Journal accepts either a photo or a map from one share, so Moments sends the photos when there are any. Hold the button to send the map instead, or the whole day. Journal dates these entries today; older moments include their own date in the text.
 
-**On the iPhone or iPad:** open a moment and tap **Add to Journal**. It runs a shortcut you make once, named **Create Entry** (or set another name in Moments' Settings), with three actions:
+**On the iPhone or iPad:** open a moment, tap **Add to Journal** and choose Journal in the share sheet (tap More if you don't see it). In the list, the button beside a day sends the whole day as one entry.
+
+**With a shortcut (optional):** this skips the share sheet and keeps the moment's original date. Turn on **Use a Shortcut** in Moments' Settings, which also shows these steps. Make a shortcut named **Create Entry** with three actions:
 
 1. **Get Latest Moment** (Moments)
 2. **Get Latest Moment Photo** (Moments)
 3. **Create Entry** (Journal), with Message set to the moment's Journal Text, Title to its Title, Date to its Date, and Media Items to Get Latest Moment Photo
 
-The button sends the moment you're viewing, with all its photos. In the list, the button beside a day sends the whole day as one entry; running the shortcut by itself sends the latest one. Shortcuts may ask to allow the entry the first time. This keeps the original date and time. Journal's Location field doesn't accept a value from another action, so these entries have no map.
+Running the shortcut by itself sends the latest moment. Shortcuts may ask to allow the entry the first time. Journal's Location field doesn't accept a value from another action, so these entries have no map.
 
 ## Privacy
 
-Moments are stored on your devices and in your own private iCloud database, with places, notes and weather encrypted. The list of places you've visited, used for New Places, stays on the device that noticed them. Coordinates go to Apple to look up place names and weather. Voice notes are turned into text on the device. Backups aren't encrypted. There are no accounts, analytics or other servers.
+Moments are stored on your devices and in your own private iCloud database, with places, notes and weather encrypted. The list of places you've visited, used for New Places, stays on the device that noticed them. Coordinates go to Apple to look up place names and weather. Voice notes are turned into text on the device. Backups aren't encrypted. There are no accounts, analytics or other servers. See the full [privacy policy](PRIVACY.md), which is also in the app's Settings.
 
 ## Requirements
 

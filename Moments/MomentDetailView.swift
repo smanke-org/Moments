@@ -3,8 +3,13 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
+let journalShortcutKey = "journalShortcut"
+let defaultJournalShortcut = "Create Entry"
+
 struct MomentDetailView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.openURL) private var openURL
+    @AppStorage(journalShortcutKey) private var journalShortcut = defaultJournalShortcut
     @Bindable var moment: Moment
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var showCamera = false
@@ -44,7 +49,7 @@ struct MomentDetailView: View {
             Section("Photo") {
                 if let image = moment.image(maxPixels: 1600) {
                     image.resizable().scaledToFit().listRowInsets(EdgeInsets())
-                    Button("Remove Photo", role: .destructive) { moment.photo = nil }
+                    Button("Remove Photo", role: .destructive) { moment.setPhoto(nil) }
                 }
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                     Button("Take Photo", systemImage: "camera") { showCamera = true }
@@ -58,6 +63,14 @@ struct MomentDetailView: View {
         .navigationTitle(moment.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Share", systemImage: "square.and.arrow.up") { showShare = true } }
+        .safeAreaInset(edge: .bottom) {
+            Button(action: addToJournal) {
+                Label("Add to Journal", systemImage: "square.and.pencil")
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.glassProminent)
+            .padding()
+        }
         .sheet(isPresented: $showShare) { ShareSheet(items: shareItems) }
         .fullScreenCover(isPresented: $showCamera) { CameraView { save($0) }.ignoresSafeArea() }
         .onChange(of: pickedPhoto) { _, item in
@@ -69,8 +82,18 @@ struct MomentDetailView: View {
         .onDisappear { try? context.save() }
     }
 
+    /// Journal's action is only reachable through Shortcuts, so this runs the user's shortcut,
+    /// whose Moments actions return this moment for the next minute.
+    private func addToJournal() {
+        try? context.save()
+        JournalPick.choose(moment)
+        var url = URLComponents(string: "shortcuts://run-shortcut")!
+        url.queryItems = [URLQueryItem(name: "name", value: journalShortcut)]
+        openURL(url.url!)
+    }
+
     private func save(_ image: UIImage) {
-        moment.photo = image.jpegData(compressionQuality: 0.85)
+        moment.setPhoto(image.jpegData(compressionQuality: 0.85))
         try? context.save()
     }
 

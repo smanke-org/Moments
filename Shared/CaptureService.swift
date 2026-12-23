@@ -30,6 +30,7 @@ enum CaptureService {
         let context = Store.container.mainContext
         context.insert(moment)
         try context.save()
+        JournalPick.clear()
         await fillDetails(of: moment)
         try context.save()
         return moment
@@ -42,6 +43,7 @@ enum CaptureService {
         let context = Store.container.mainContext
         context.insert(moment)
         try context.save()
+        JournalPick.clear()
         await fillDetails(of: moment)
         try context.save()
         return moment

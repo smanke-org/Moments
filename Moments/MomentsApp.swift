@@ -11,6 +11,20 @@ struct MomentsApp: App {
         if ProcessInfo.processInfo.arguments.contains("-testArrival") {
             Task { await ArrivalMonitor.shared.testArrival() }
         }
+        if ProcessInfo.processInfo.arguments.contains("-testSync") {
+            // Adds a temporary moment, then deletes it, to watch both arrive on the Mac.
+            Task { @MainActor in
+                let context = Store.container.mainContext
+                let moment = Moment(date: .now, coordinate: .init(latitude: 0, longitude: 0), altitude: nil)
+                moment.placeName = "SYNC TEST"
+                try? await Task.sleep(for: .seconds(4))
+                context.insert(moment); try? context.save(); print("SYNCTEST added", Date.now)
+                try? await Task.sleep(for: .seconds(20))
+                context.delete(moment); try? context.save(); print("SYNCTEST deleted", Date.now)
+                try? await Task.sleep(for: .seconds(8))
+                print("SYNCTEST done")
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("-testWeather") {
             // Not saved: only prints whether WeatherKit answers.
             Task { @MainActor in
@@ -59,12 +73,12 @@ enum SampleMoment {
         moment.conditionSymbol = "cloud.sun"
         moment.windKph = 19
         moment.note = "Sample moment for testing."
-        moment.photo = UIGraphicsImageRenderer(size: .init(width: 1200, height: 900)).jpegData(withCompressionQuality: 0.8) { context in
+        moment.setPhoto(UIGraphicsImageRenderer(size: .init(width: 1200, height: 900)).jpegData(withCompressionQuality: 0.8) { context in
             UIColor.systemIndigo.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
             ("SAMPLE PHOTO" as NSString).draw(at: .init(x: 80, y: 680), withAttributes: [
                 .font: UIFont.boldSystemFont(ofSize: 90), .foregroundColor: UIColor.white])
-        }
+        })
         Store.container.mainContext.insert(moment)
         try? Store.container.mainContext.save()
     }

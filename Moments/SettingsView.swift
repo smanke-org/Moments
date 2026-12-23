@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(journalShortcutKey) private var journalShortcut = defaultJournalShortcut
     @State private var arrivals = ArrivalMonitor.shared
     @State private var cloud = "Checking…"
     @State private var confirmForget = false
@@ -25,6 +26,13 @@ struct SettingsView: View {
                     }
                 } header: { Text("When I Arrive") } footer: {
                     Text("Moments asks a few minutes after you stop somewhere. Nothing is saved unless you choose Save. New Places skips anywhere you've already been; that list stays on this iPhone.")
+                }
+                Section {
+                    LabeledContent("Shortcut") {
+                        TextField(defaultJournalShortcut, text: $journalShortcut).multilineTextAlignment(.trailing)
+                    }
+                } header: { Text("Add to Journal") } footer: {
+                    Text("The name of your shortcut that makes Journal entries. The Add to Journal button runs it with the moment you're viewing.")
                 }
                 Section {
                     LabeledContent("iCloud", value: cloud)

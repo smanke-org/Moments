@@ -4,9 +4,11 @@ import SwiftUI
 struct MacMomentsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Moment.date, order: .reverse) private var moments: [Moment]
-    @State private var selection: Moment?
-    @State private var search = ""
+    @State private var sync = SyncWatcher.shared
     @State private var toDelete: Moment?
+
+    private var search: String { sync.search }
+    private var selection: Moment? { moments.first { $0.id == sync.selectedID } }
 
     private var shown: [Moment] {
         guard !search.isEmpty else { return moments }
@@ -21,12 +23,12 @@ struct MacMomentsView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: $sync.selectedID) {
                 ForEach(months, id: \.month) { group in
                     Section(group.month.formatted(.dateTime.month(.wide).year())) {
-                        ForEach(group.moments) { moment in
+                        ForEach(group.moments, id: \.id) { moment in
                             MacMomentRow(moment: moment)
-                                .tag(moment)
+                                .tag(moment.id)
                                 .contextMenu {
                                     Button("Add to Journal") { JournalShare.add(moment) }
                                     if moment.photo != nil {
@@ -41,7 +43,7 @@ struct MacMomentsView: View {
                 }
             }
             .onDeleteCommand { toDelete = selection }
-            .searchable(text: $search, placement: .sidebar, prompt: "Places, notes, weather")
+            .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather")
             .navigationSplitViewColumnWidth(min: 240, ideal: 290)
             .overlay {
                 if moments.isEmpty {
@@ -54,13 +56,11 @@ struct MacMomentsView: View {
             else { ContentUnavailableView("Select a Moment", systemImage: "mappin.and.ellipse") }
         }
         .onChange(of: moments, initial: true) {
-            if let selection, !moments.contains(selection) { self.selection = nil }
-            if selection == nil { selection = moments.first }
+            if selection == nil { sync.selectedID = moments.first?.id }
         }
         .confirmationDialog("Delete This Moment?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                             presenting: toDelete) { moment in
             Button("Delete", role: .destructive) {
-                if selection == moment { selection = nil }
                 context.delete(moment)
                 try? context.save()
             }

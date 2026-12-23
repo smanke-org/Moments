@@ -14,7 +14,9 @@ final class Moment {
     @Attribute(.allowsCloudEncryption) var altitude: Double?
     @Attribute(.allowsCloudEncryption) var placeName: String?
     @Attribute(.allowsCloudEncryption) var note: String = ""
-    @Attribute(.externalStorage) var photo: Data?
+    @Attribute(.externalStorage) private(set) var photo: Data?
+    /// Changes with the photo, so sync can tell without downloading it.
+    private(set) var photoStamp: String?
 
     @Attribute(.allowsCloudEncryption) var temperatureC: Double?
     @Attribute(.allowsCloudEncryption) var condition: String?
@@ -30,6 +32,11 @@ final class Moment {
         longitude = coordinate.longitude
         self.altitude = altitude
         note = ""
+    }
+
+    func setPhoto(_ data: Data?) {
+        photo = data
+        photoStamp = UUID().uuidString
     }
 
     var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
@@ -65,13 +72,22 @@ final class Moment {
     }
 }
 
+@MainActor
 enum Store {
-    static let cloudContainer = "iCloud.com.maclive.Moments"
+    nonisolated static let cloudContainer = "iCloud.com.maclive.Moments"
 
-    static let container: ModelContainer = {
+    private static var opened: ModelContainer?
+
+    static var container: ModelContainer {
+        if let opened { return opened }
         do {
-            return try ModelContainer(for: Moment.self, configurations:
+            let container = try ModelContainer(for: Moment.self, configurations:
                 ModelConfiguration(cloudKitDatabase: .private(cloudContainer)))
+            opened = container
+            return container
         } catch { fatalError("Could not open the moments store: \(error)") }
-    }()
+    }
+
+    /// The next use opens the store again, which makes it fetch from iCloud.
+    static func close() { opened = nil }
 }

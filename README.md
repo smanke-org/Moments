@@ -23,13 +23,13 @@ There is no download yet. Moments is an early version that you build yourself; s
 
 **On the Mac:** select a moment and click **Add to Journal**. Journal accepts either a photo or a map from one share, so Moments sends the photo when there is one. Hold the button to send the map instead. Journal dates these entries today; older moments include their own date in the text.
 
-**On the iPhone:** make a shortcut with three actions:
+**On the iPhone:** open a moment and tap **Add to Journal**. It runs a shortcut you make once, named **Create Entry** (or set another name in Moments' Settings), with three actions:
 
 1. **Get Latest Moment** (Moments)
 2. **Get Latest Moment Photo** (Moments)
 3. **Create Entry** (Journal), with Message set to the moment's Journal Text, Title to its Title, Date to its Date, and Media Items to Get Latest Moment Photo
 
-This keeps the original date and time. Journal's Location field doesn't accept a value from another action, so these entries have no map.
+The button sends the moment you're viewing; running the shortcut by itself sends the latest one. Shortcuts may ask to allow the entry the first time. This keeps the original date and time. Journal's Location field doesn't accept a value from another action, so these entries have no map.
 
 ## Privacy
 
@@ -57,7 +57,7 @@ Before a release build, deploy the CloudKit schema to Production. Debug builds u
 | `Mac` | Mac app |
 | `Tools` | Icon generator (`Tools/make_icns.sh`) |
 
-Debug builds take `-testWeather` and `-testArrival` launch arguments that print a result.
+Debug builds take `-testWeather`, `-testArrival` and `-testSync` launch arguments that print a result. `-logSync` makes the Mac app print its sync activity.
 
 ## License
 

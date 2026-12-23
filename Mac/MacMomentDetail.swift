@@ -76,7 +76,7 @@ struct MacMomentDetail: View {
             guard case .success(let url) = result, url.startAccessingSecurityScopedResource() else { return }
             defer { url.stopAccessingSecurityScopedResource() }
             guard let data = try? Data(contentsOf: url), let bitmap = NSBitmapImageRep(data: data) else { return }
-            moment.photo = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.85])
+            moment.setPhoto(bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.85]))
         }
     }
 }

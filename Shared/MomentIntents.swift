@@ -54,15 +54,34 @@ enum MomentIntentError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "There are no moments yet. Capture one in the Moments app first." }
 }
 
+/// The moment the shortcut's actions return: the one whose Add to Journal button was just
+/// tapped, otherwise the newest.
+@MainActor
+enum JournalPick {
+    private static var id: UUID?
+    private static var expires = Date.distantPast
+
+    static func choose(_ moment: Moment) { id = moment.id; expires = .now.addingTimeInterval(60) }
+    static func clear() { id = nil }
+
+    static func moment() throws -> Moment {
+        let context = Store.container.mainContext
+        if let id, expires > .now,
+           let picked = try context.fetch(FetchDescriptor<Moment>(predicate: #Predicate { $0.id == id })).first { return picked }
+        var latest = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        latest.fetchLimit = 1
+        guard let moment = try context.fetch(latest).first else { throw MomentIntentError.empty }
+        return moment
+    }
+}
+
 struct GetLatestMomentIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Latest Moment"
     static let description = IntentDescription("Gets the moment you captured most recently.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<MomentEntity> {
-        var latest = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-        latest.fetchLimit = 1
-        guard let moment = try Store.container.mainContext.fetch(latest).first else { throw MomentIntentError.empty }
+        let moment = try JournalPick.moment()
         return .result(value: MomentEntity(moment))
     }
 }
@@ -75,9 +94,7 @@ struct GetLatestMomentPhotoIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        var latest = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-        latest.fetchLimit = 1
-        guard let moment = try Store.container.mainContext.fetch(latest).first else { throw MomentIntentError.empty }
+        let moment = try JournalPick.moment()
         // An empty list, not an error, so a shortcut still makes an entry without a photo.
         guard let photo = moment.photo else { return .result(value: []) }
         let url = URL.temporaryDirectory.appending(path: "moment-\(moment.id.uuidString).jpeg")

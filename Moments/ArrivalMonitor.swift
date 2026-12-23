@@ -69,7 +69,7 @@ final class ArrivalMonitor: NSObject, CLLocationManagerDelegate, UNUserNotificat
         }
     }
 
-    // MARK: Places already visited (kept on this iPhone only)
+    // MARK: Places already visited (kept on this device only)
 
     private var knownPlaces: [[Double]] {
         get { UserDefaults.standard.array(forKey: "knownPlaces") as? [[Double]] ?? [] }

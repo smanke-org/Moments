@@ -25,7 +25,7 @@ struct SettingsView: View {
                         Button("Forget Visited Places") { confirmForget = true }
                     }
                 } header: { Text("When I Arrive") } footer: {
-                    Text("Moments asks a few minutes after you stop somewhere. Nothing is saved unless you choose Save. New Places skips anywhere you've already been; that list stays on this iPhone.")
+                    Text("Moments asks a few minutes after you stop somewhere. Nothing is saved unless you choose Save. New Places skips anywhere you've already been; that list stays on this \(UIDevice.current.model).")
                 }
                 Section {
                     LabeledContent("Shortcut") {
@@ -37,7 +37,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("iCloud", value: cloud)
                 } header: { Text("Sync") } footer: {
-                    Text("Your moments sync privately through your own iCloud to Moments on your Mac.")
+                    Text("Your moments sync privately through your own iCloud between your iPhone, iPad and Mac.")
                 }
             }
             .navigationTitle("Settings")
@@ -54,7 +54,7 @@ struct SettingsView: View {
     private func warning(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(text, systemImage: "exclamationmark.triangle").font(.subheadline)
-            Button("Open iPhone Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }.font(.subheadline)
+            Button("Open \(UIDevice.current.model) Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }.font(.subheadline)
         }
     }
 }

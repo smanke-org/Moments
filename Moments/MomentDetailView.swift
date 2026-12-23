@@ -9,6 +9,7 @@ let defaultJournalShortcut = "Create Entry"
 struct MomentDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var width
     @AppStorage(journalShortcutKey) private var journalShortcut = defaultJournalShortcut
     @Bindable var moment: Moment
     @State private var pickedPhoto: PhotosPickerItem?
@@ -23,7 +24,7 @@ struct MomentDetailView: View {
                                                    latitudinalMeters: 600, longitudinalMeters: 600))) {
                     Marker(moment.title, coordinate: moment.location.coordinate)
                 }
-                .frame(height: 180)
+                .frame(height: width == .regular ? 280 : 180)
                 .listRowInsets(EdgeInsets())
                 LabeledContent("When", value: moment.date.formatted(date: .abbreviated, time: .shortened))
                 if let altitude = moment.altitudeLine { Text(altitude) }
@@ -60,13 +61,16 @@ struct MomentDetailView: View {
                 TextField("Add notes anytime", text: $moment.note, axis: .vertical).lineLimit(4...)
             }
         }
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(moment.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Share", systemImage: "square.and.arrow.up") { showShare = true } }
         .safeAreaInset(edge: .bottom) {
             Button(action: addToJournal) {
                 Label("Add to Journal", systemImage: "square.and.pencil")
-                    .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                    .font(.headline).frame(maxWidth: 420, minHeight: 36)
             }
             .buttonStyle(.glassProminent)
             .padding()

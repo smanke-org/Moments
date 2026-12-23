@@ -4,20 +4,24 @@ import SwiftUI
 struct MomentListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Moment.date, order: .reverse) private var moments: [Moment]
-    @State private var path: [Moment] = []
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var selection: Moment?
     @State private var isCapturing = false
     @State private var problem: String?
     @State private var showSettings = false
     @State private var app = AppState.shared
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
+        // Side by side on iPad; a narrow window or an iPhone shows one at a time.
+        NavigationSplitView {
+            List(selection: $selection) {
                 ForEach(moments) { moment in
                     NavigationLink(value: moment) { MomentRow(moment: moment) }
                 }
                 .onDelete { offsets in
-                    offsets.map { moments[$0] }.forEach(context.delete)
+                    let doomed = offsets.map { moments[$0] }
+                    if let selection, doomed.contains(selection) { self.selection = nil }
+                    doomed.forEach(context.delete)
                     try? context.save()
                 }
             }
@@ -28,7 +32,7 @@ struct MomentListView: View {
                 }
             }
             .navigationTitle("Moments")
-            .navigationDestination(for: Moment.self) { MomentDetailView(moment: $0) }
+            .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
             .safeAreaInset(edge: .bottom) { captureButton }
             .toolbar { Button("Settings", systemImage: "gearshape") { showSettings = true } }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -42,11 +46,21 @@ struct MomentListView: View {
                 guard let moment else { return }
                 app.momentToOpen = nil
                 showSettings = false
-                path = [moment]
+                selection = moment
             }
             .alert("Couldn't Capture", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK") {}
             } message: { Text(problem ?? "") }
+        } detail: {
+            if let selection, !selection.isDeleted {
+                NavigationStack { MomentDetailView(moment: selection) }.id(selection.id)
+            } else {
+                ContentUnavailableView("No Moment Selected", systemImage: "mappin.and.ellipse")
+            }
+        }
+        .onChange(of: moments, initial: true) { _, moments in
+            if let selection, !moments.contains(selection) { self.selection = nil }
+            if selection == nil, width == .regular { selection = moments.first }
         }
     }
 
@@ -55,7 +69,7 @@ struct MomentListView: View {
         isCapturing = true
         Task {
             defer { isCapturing = false }
-            do { path = [try await CaptureService.capture()] }
+            do { selection = try await CaptureService.capture() }
             catch { problem = error.localizedDescription }
         }
     }

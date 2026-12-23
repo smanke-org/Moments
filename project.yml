@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 32CWL275JJ
-    MARKETING_VERSION: "0.2.1"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "4"
 targets:
   Moments:
     type: application
@@ -23,7 +23,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments
         # Drawn by Tools/make_icns.sh
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
     info:
       path: Moments/Info.plist
       properties:
@@ -32,6 +32,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [remote-notification]
         NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
         NSLocationAlwaysAndWhenInUseUsageDescription: "With Always, Moments can notice when you arrive somewhere and offer to save it. Nothing is saved unless you say so."
@@ -51,7 +52,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maclive.Moments.Widgets
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGETS
     info:
       path: Widgets/Info.plist
@@ -61,7 +62,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-  # Same bundle ID as the iPhone app, so both use one App ID, WeatherKit and iCloud container.
+  # Same bundle ID as the iPhone and iPad app, so both use one App ID, WeatherKit and iCloud container.
   MomentsMac:
     type: application
     platform: macOS

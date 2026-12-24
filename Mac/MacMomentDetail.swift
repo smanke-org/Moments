@@ -61,7 +61,7 @@ struct MacMomentDetail: View {
                 }
                 .frame(height: 240)
                 .clipShape(.rect(cornerRadius: 12))
-                Link("\(WeatherCredit.mark) and other data sources", destination: WeatherCredit.url)
+                WeatherCreditLink()
                     .font(.footnote)
             }
             .padding(24)

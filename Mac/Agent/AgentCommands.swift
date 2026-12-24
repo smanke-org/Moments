@@ -97,7 +97,10 @@ enum AgentCommands {
     @MainActor private static func json(_ moment: Moment) -> JSONObject {
         var result: JSONObject = ["id": String(moment.id.uuidString.lowercased().prefix(8)), "date": JSON.date(moment.date), "place": moment.title,
                                   "note": moment.note, "photos": moment.pictures.count, "sentToJournal": moment.journaledAt != nil]
-        if let weather = moment.weatherLine { result["weather"] = weather }
+        if let weather = moment.weatherLine {
+            result["weather"] = weather
+            result["weatherSource"] = "Apple Weather, \(WeatherCredit.url.absoluteString)"
+        }
         return result
     }
 }

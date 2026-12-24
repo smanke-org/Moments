@@ -34,8 +34,3 @@ struct PrivacyPolicyView: View {
         .navigationTitle("Privacy Policy")
     }
 }
-
-enum WeatherCredit {
-    static let mark = "\u{F8FF} Weather"
-    static let url = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
-}

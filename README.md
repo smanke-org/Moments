@@ -2,13 +2,21 @@
 
 # Moments
 
-Moments remembers where you were and what the weather was like. One tap on your iPhone, iPad, Apple Watch or Vision Pro saves the place, the time and the weather; add photos or notes then or later. Your moments sync to your Mac, ready to turn into Journal entries.
+Moments captures the details of a moment while it's happening, and holds them until you're ready to write about it in Apple's Journal. One tap on your iPhone, iPad, Apple Watch or Vision Pro saves the place, the time and the weather, with a photo if you want one. Your moments sync to your Mac.
 
-Journal is a good place to write, but by the time you sit down the details are gone. Moments catches them when they happen.
+When you write a Journal entry after the fact, the weather and the exact spot are gone, and you're left guessing. With Moments they're already in the entry, and all that's left is to tell the story.
+
+1. **Capture** the moment with one tap.
+2. **Stage it**: add notes and photos whenever you like, then send it to Journal.
+3. **Expand on it** later in Journal, with the place and weather already there.
 
 ## Download
 
-There is no download yet. Moments is an early version that you build yourself; see [Building](#building).
+### [⬇ Download Moments for Mac](https://github.com/smanke-org/Moments/releases/latest/download/Moments.dmg)
+
+Open the disk image and drag Moments to Applications. Requires macOS 26 or later. Free. Signed and notarized by Apple.
+
+The Mac app shows and edits moments captured on your other devices. The iPhone, iPad, Apple Watch and Vision Pro apps aren't on the App Store yet; until then you can [build them yourself](#building).
 
 ## Features
 
@@ -26,8 +34,22 @@ There is no download yet. Moments is an early version that you build yourself; s
 - **iPad layout** with your moments and the open one side by side, in any orientation.
 - **iCloud sync** between iPhone, iPad, Mac and Vision Pro, with a **Refresh** button on every device that checks for changes right away. On Apple Watch it sends anything still waiting to your iPhone.
 - **Settings sync** (off by default): one switch keeps your Macs' settings the same, another does the same for iPhone, iPad and Vision Pro.
-- **Mac app** to search moments, edit notes, drag photos into other apps and start Journal entries. It can live in the Dock, the menu bar or both, has built-in help, and can update itself once there are releases to download.
+- **Mac app** to search moments, edit notes, drag photos into other apps and start Journal entries. It can live in the Dock, the menu bar or both, has built-in help, and updates itself.
 - **Command line tool and MCP server** on the Mac, so scripts and AI assistants can list, search and edit moments.
+
+<p>
+<img src="docs/images/iphone-list.webp" width="200" alt="Moments on iPhone: a list of captured places with their weather">
+<img src="docs/images/iphone-moment.webp" width="200" alt="One moment on iPhone, with its map, time, weather and photo">
+<img src="docs/images/watch.webp" width="170" alt="Moments on Apple Watch, with a large Capture button">
+</p>
+
+<img src="docs/images/mac.webp" width="780" alt="Moments on the Mac, with the list of moments beside the open one">
+
+<img src="docs/images/ipad.webp" width="520" alt="Moments on iPad, side by side">
+
+<img src="docs/images/vision.jpg" width="640" alt="Moments on Apple Vision Pro">
+
+*The moments in these pictures are made up.*
 
 ## Using it with Journal
 
@@ -45,7 +67,7 @@ Running the shortcut by itself sends the latest moment. Shortcuts may ask to all
 
 ## Privacy
 
-Moments are stored on your devices and in your own private iCloud database, with places, notes and weather encrypted. The list of places you've visited, used for New Places, stays on the device that noticed them. Coordinates go to Apple to look up place names and weather. Voice notes are turned into text on the device. Backups aren't encrypted. There are no accounts, analytics or other servers. See the full [privacy policy](PRIVACY.md), which is also in the app's Settings.
+Moments are stored on your devices and in your own private iCloud database, with places, notes and weather encrypted. The list of places you've visited, used for New Places, stays on the device that noticed them. Coordinates go to Apple to look up place names and weather. Weather data comes from  Weather and [other data sources](https://weatherkit.apple.com/legal-attribution.html). Voice notes are turned into text on the device. Backups aren't encrypted. There are no accounts, analytics or other servers. See the full [privacy policy](PRIVACY.md), which is also in the app's Settings.
 
 ## Requirements
 
@@ -59,7 +81,7 @@ You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 2. In your Apple developer account, turn on WeatherKit for the App ID on **both** the Capabilities and App Services tabs. Without the second one, weather fails with an authentication error.
 3. Run `xcodegen generate`, then build the `Moments` scheme (iPhone and iPad) or `MomentsMac` (Mac) or `MomentsVision` (Vision Pro). The `Moments` scheme includes the Watch app.
 
-Before a release build, deploy the CloudKit schema to Production. Debug builds use the Development environment, whose data doesn't carry over.
+Before a release build, run the Mac debug build with `--init-schema` and deploy the CloudKit schema to Production. Debug builds use the Development environment, whose data doesn't carry over.
 
 | Folder | Contents |
 | --- | --- |
@@ -71,7 +93,7 @@ Before a release build, deploy the CloudKit schema to Production. Debug builds u
 | `Mac` | Mac app. `Mac/Suite` holds the parts shared with my other apps (updates, menus, settings, help) and `Mac/Agent` the command line tool |
 | `Tools` | Icon generator (`Tools/make_icns.sh`) and disk image layout |
 
-`./release.sh <version>` builds the Mac app, signs and notarizes it, and publishes a disk image as a GitHub release. The Mac app looks for updates there, which needs the repository to be public. `MomentsMac App Store` is the sandboxed build for the Mac App Store, without the updater.
+`./release.sh <version>` builds the Mac app, signs and notarizes it, and publishes a disk image as a GitHub release. The Mac app looks for updates there. `MomentsMac App Store` is the sandboxed build for the Mac App Store, without the updater.
 
 ### Command line
 
@@ -84,7 +106,7 @@ moments list --search coffee --json
 claude mcp add --scope user moments -- /Applications/Moments.app/Contents/MacOS/Moments mcp
 ```
 
-Debug builds take `-selfTest`, `-testWeather`, `-testArrival`, `-testRefresh` and `-testSync` launch arguments that print a result. `-logSync` makes the Mac app print its sync activity.
+Debug builds take `-selfTest`, `-testWeather`, `-testArrival`, `-testRefresh` and `-testSync` launch arguments that print a result, and `-demo`, which shows made-up moments for screenshots. `-logSync` makes the Mac app print its sync activity.
 
 ## License
 

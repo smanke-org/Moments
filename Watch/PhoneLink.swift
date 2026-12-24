@@ -9,6 +9,10 @@ final class PhoneLink: NSObject, WCSessionDelegate {
 
     struct Status { var id: UUID, title: String, detail: String, showsWeather = false }
     private(set) var last: Status?
+    #if DEBUG
+    /// `-demo`: made-up, for screenshots.
+    func showDemo() { last = Status(id: UUID(), title: "Baker Beach", detail: "57°F, Partly Cloudy", showsWeather: true) }
+    #endif
 
     private var pending: [WatchCapture] {
         get { UserDefaults.standard.data(forKey: "pending").flatMap { try? JSONDecoder().decode([WatchCapture].self, from: $0) } ?? [] }

@@ -5,6 +5,7 @@ struct MomentsWatchApp: App {
     init() {
         PhoneLink.shared.start()
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demo") { PhoneLink.shared.showDemo() }
         if ProcessInfo.processInfo.arguments.contains("-testPress") { Task { _ = try? await CaptureWorkoutIntent().perform() } }
         if ProcessInfo.processInfo.arguments.contains("-testRefresh") {
             Task {
@@ -32,9 +33,10 @@ struct WatchCaptureView: View {
     var body: some View {
         VStack(spacing: 10) {
             Button { app.capture(from: "app") } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse").font(.largeTitle)
-                    Text(app.isCapturing ? "Capturing…" : "Capture").font(.headline)
+                // Side by side when the lines below leave too little height.
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 6) { buttonIcon.font(.largeTitle); buttonText }
+                    HStack(spacing: 8) { buttonIcon.font(.title2); buttonText }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -57,6 +59,9 @@ struct WatchCaptureView: View {
         }
         .sheet(isPresented: $showsCredit) { WeatherCreditView() }
     }
+
+    private var buttonIcon: some View { Image(systemName: "mappin.and.ellipse") }
+    private var buttonText: some View { Text(app.isCapturing ? "Capturing…" : "Capture").font(.headline) }
 
     @ViewBuilder private var status: some View {
         if let problem = app.problem { Text(problem).foregroundStyle(.orange) }

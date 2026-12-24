@@ -18,6 +18,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if DemoMoments.isOn {
+            DemoMoments.open()
+            NSApp.mainMenu = makeMainMenu()
+            NSApp.appearance = NSAppearance(named: .darkAqua)
+            // Drawn as the active window without taking the keyboard from anyone.
+            let yes = imp_implementationWithBlock({ _ in true } as @convention(block) (AnyObject) -> Bool)
+            for name in ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "_hasKeyAppearance", "_hasMainAppearance"] {
+                if let method = class_getInstanceMethod(NSWindow.self, Selector(name)) { method_setImplementation(method, yes) }
+            }
+            MainWindow.shared.show()
+            // Screenshots are taken on a Retina display when there is one.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                guard let window = MainWindow.shared.window, let screen = NSScreen.screens.first(where: { $0.backingScaleFactor > 1 }) else { return }
+                window.setFrame(NSRect(x: screen.visibleFrame.minX + 40, y: screen.visibleFrame.maxY - 800, width: 1120, height: 760), display: true)
+            }
+            return
+        }
+        #endif
         SettingsWindow.shared.launchAtLogin = launchAtLogin
         // Before anything saves a setting: none saved means a brand-new install.
         let newInstall = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).isEmpty

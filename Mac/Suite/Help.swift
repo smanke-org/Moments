@@ -53,10 +53,12 @@ enum Help {
             .text("Choose a moment on the left to see it. Add photos and notes whenever you like, by typing or with Speak a Note."),
             .heading("Finding a moment"),
             .text("Search looks through places, notes, weather and dates."),
+            .text("Weather comes from \(WeatherCredit.mark) and other data sources, listed at \(WeatherCredit.url.absoluteString). Text you send to Journal includes that credit."),
             .heading("Keys"),
             .keys([("⌘R", "Refresh"), ("⌘0", "Open the Moments window"), ("⌘,", "Settings"), ("⌘?", "This help")]),
         ]),
         HelpTopic(id: "journal", title: "Adding to Journal", symbol: "book", blocks: [
+            .text("Moments keeps the place, weather and photos until you have time to write. Send a moment to Journal when you're ready, then expand on it there."),
             .text("Add to Journal opens a new Journal entry with the moment's photos and text. Right-click a moment to add it with a map, or to add the whole day."),
             .tip("Journal doesn't tell Moments whether you kept the entry, so the book mark only means it was sent. Clear Journal Mark removes it."),
         ]),

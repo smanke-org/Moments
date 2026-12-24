@@ -9,7 +9,8 @@ final class MainWindow {
     private(set) var window: NSWindow?
 
     func show() {
-        if window == nil {
+        let isNew = window == nil
+        if isNew {
             let hosting = NSHostingController(rootView: MainContent())
             hosting.sizingOptions = [.minSize]
             // Puts the sidebar button, Refresh and search in this AppKit window's toolbar.
@@ -27,6 +28,8 @@ final class MainWindow {
         AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        // A new window puts the cursor in the notes with all of them selected, where one stray key replaces them.
+        if isNew { DispatchQueue.main.async { [window] in window?.makeFirstResponder(nil) } }
     }
 
     /// Refresh from a menu, where there may be no window to show a problem in.

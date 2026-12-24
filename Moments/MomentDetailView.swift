@@ -42,8 +42,7 @@ struct MomentDetailView: View {
                     .disabled(isRetrying)
                 }
             } header: { Text("Weather") } footer: {
-                Link("\(WeatherCredit.mark) and other data sources", destination: WeatherCredit.url)
-                    .font(.footnote)
+                WeatherCreditLink()
             }
             Section("Photos") {
                 let pictures = moment.pictures

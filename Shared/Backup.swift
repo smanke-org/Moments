@@ -57,7 +57,7 @@ enum Backup {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(File(moments: items, places: places)).write(to: folder.appending(path: "moments.json"))
         let text = moments.map { [$0.title, $0.date.formatted(date: .complete, time: .shortened), $0.journalText].filter { !$0.isEmpty }.joined(separator: "\n") }
-        try Data(text.joined(separator: "\n\n---\n\n").utf8).write(to: folder.appending(path: "Moments.txt"))
+        try Data(JournalEntry.credited(text.joined(separator: "\n\n---\n\n"), moments).utf8).write(to: folder.appending(path: "Moments.txt"))
         return folder
     }
 

@@ -34,6 +34,9 @@ struct MomentListView: View {
                         .onDelete { delete($0.map { group.moments[$0] }) }
                     } header: { header(group.day, count: group.moments.count) }
                 }
+                if shown.contains(where: { $0.weatherLine != nil }) {
+                    Section {} footer: { WeatherCreditLink().frame(maxWidth: .infinity) }
+                }
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Places, notes, weather, dates")
             .overlay {

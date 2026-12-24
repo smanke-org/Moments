@@ -48,6 +48,9 @@ struct MacMomentsView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if shown.contains(where: { $0.weatherLine != nil }) { WeatherCreditLink().padding(.vertical, 8) }
+            }
             .onDeleteCommand { toDelete = selection }
             .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather, dates")
             .navigationSplitViewColumnWidth(min: 240, ideal: 290)

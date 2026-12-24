@@ -13,7 +13,7 @@ struct JournalEntry {
     init(_ moment: Moment) {
         id = moment.id
         title = moment.title
-        text = moment.journalText
+        text = Self.credited(moment.journalText, [moment])
         date = moment.date
         moments = [moment]
     }
@@ -28,7 +28,7 @@ struct JournalEntry {
             return [heading, moment.factsLine, moment.trimmedNote].filter { !$0.isEmpty }.joined(separator: "\n")
         }.joined(separator: "\n\n")
         self.init(id: DayID.id(for: day), title: first.date.formatted(.dateTime.weekday(.wide).month(.wide).day()),
-                  text: text, date: first.date, moments: moments)
+                  text: Self.credited(text, moments), date: first.date, moments: moments)
     }
 
     private init(id: UUID, title: String, text: String, date: Date, moments: [Moment]) {
@@ -37,6 +37,11 @@ struct JournalEntry {
         self.text = text
         self.date = date
         self.moments = moments
+    }
+
+    /// Ends the text with Apple's weather credit when it includes any weather.
+    static func credited(_ text: String, _ moments: [Moment]) -> String {
+        moments.contains { $0.weatherLine != nil } ? text + "\n\n" + WeatherCredit.notice : text
     }
 
     var photos: [Data] { moments.flatMap(\.pictures).compactMap { $0.load() } }

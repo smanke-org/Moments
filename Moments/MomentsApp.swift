@@ -7,6 +7,10 @@ struct MomentsApp: App {
 
     init() {
         #if DEBUG
+        if DemoMoments.isOn {
+            DemoMoments.open()
+            if CommandLine.arguments.contains("-demoDetail") { AppState.shared.momentToOpen = DemoMoments.newest }
+        }
         if ProcessInfo.processInfo.arguments.contains("-useShortcut") { UserDefaults.standard.set(true, forKey: journalUsesShortcutKey) }
         if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }
         if ProcessInfo.processInfo.arguments.contains("-selfTest") { Task { await SelfTest.run() } }
@@ -85,6 +89,9 @@ final class AppState {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        #if DEBUG
+        if DemoMoments.isOn { return true }
+        #endif
         // Before anything saves a setting: none saved means a brand-new install.
         let newInstall = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).isEmpty
         #if os(iOS)

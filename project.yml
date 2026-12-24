@@ -11,8 +11,8 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 32CWL275JJ
-    MARKETING_VERSION: "0.4.3"
-    CURRENT_PROJECT_VERSION: "8"
+    MARKETING_VERSION: "0.4.4"
+    CURRENT_PROJECT_VERSION: "9"
 targets:
   Moments:
     type: application
@@ -88,6 +88,14 @@ targets:
         WKCompanionAppBundleIdentifier: com.maclive.Moments
         NSLocationWhenInUseUsageDescription: "Moments saves where you are, and looks up the local weather, when you capture a moment."
         CFBundleURLTypes: [{CFBundleURLName: com.maclive.Moments, CFBundleURLSchemes: [moments]}]
+        # The Action button's Workout choice needs a workout session. See Watch/ActionButton.swift.
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: "Moments doesn't read your Health data. Apple requires this for apps the Action button can start."
+        NSHealthUpdateUsageDescription: "The Action button's Workout choice starts a very short workout session while Moments captures. No workout is saved."
+    entitlements:
+      path: Watch/MomentsWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
   MomentsWatchWidgets:
     type: app-extension
     platform: watchOS

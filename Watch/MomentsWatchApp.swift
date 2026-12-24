@@ -2,7 +2,12 @@ import SwiftUI
 
 @main
 struct MomentsWatchApp: App {
-    init() { PhoneLink.shared.start() }
+    init() {
+        PhoneLink.shared.start()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-testPress") { Task { _ = try? await CaptureWorkoutIntent().perform() } }
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +19,7 @@ struct MomentsWatchApp: App {
 struct WatchCaptureView: View {
     @State private var link = PhoneLink.shared
     @State private var app = AppState.shared
+    @State private var actionButton = ActionButton.shared
     @State private var showsCredit = false
 
     var body: some View {
@@ -28,6 +34,10 @@ struct WatchCaptureView: View {
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.roundedRectangle(radius: 24))
             status.font(.footnote).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8).frame(minHeight: 44)
+            if actionButton.needsSetup, !app.isCapturing {
+                Button("Set Up Action Button") { Task { await actionButton.setUp() } }
+                    .buttonStyle(.plain).font(.footnote).foregroundStyle(.blue)
+            }
         }
         .navigationTitle("Moments")
         .sheet(isPresented: $showsCredit) { WeatherCreditView() }

@@ -21,7 +21,7 @@ There is no download yet. Moments is an early version that you build yourself; s
 - **Search** by place, note, weather or date.
 - **Sent to Journal mark**, so you don't add the same moment twice by accident.
 - **Backup and restore** to an ordinary folder with your moments, photos and a readable text file.
-- **Apple Watch app** with a watch face button, a Control Center button, and a shortcut for the Action button on Apple Watch Ultra (Settings > Action Button > Shortcut > Capture Moment). Your iPhone adds the weather and place name; if it's out of reach, the capture waits until it's back.
+- **Apple Watch app** with a watch face button, a Control Center button, and Action button support on Apple Watch Ultra (Settings > Action Button > Workout > Moments, after tapping Set Up Action Button in the app; or Shortcut > Capture Moment). Your iPhone adds the weather and place name; if it's out of reach, the capture waits until it's back.
 - **Vision Pro app**: apps can't use its cameras, so tap Take Photo and press the top button. The new photo goes into your moment.
 - **iPad layout** with your moments and the open one side by side, in any orientation.
 - **iCloud sync** between iPhone, iPad, Mac and Vision Pro.

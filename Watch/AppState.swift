@@ -18,15 +18,19 @@ final class AppState {
     }
 
     /// Every press is its own capture. One that's stuck because the watch paused the app never blocks the next.
-    func capture(from source: String) {
+    @discardableResult
+    func capture(from source: String) -> Task<Void, Never>? {
         let pressed = Date.now, id = UUID()
-        if let latest, isCapturing, pressed.timeIntervalSince(latest.pressed) < 3 { return PressLog.add(pressed, source, "repeat") }
+        if let latest, isCapturing, pressed.timeIntervalSince(latest.pressed) < 3 {
+            PressLog.add(pressed, source, "repeat")
+            return nil
+        }
         latest = (id, pressed)
         isCapturing = true
         problem = nil
         WKInterfaceDevice.current().play(.start)
         let keepAwake = KeepAwake()
-        Task {
+        return Task {
             var outcome = "saved", trouble: String?
             do {
                 let fix = try await LocationFix.current()

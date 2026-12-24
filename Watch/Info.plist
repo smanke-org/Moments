@@ -31,10 +31,18 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Moments doesn't read your Health data. Apple requires this for apps the Action button can start.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>The Action button's Workout choice starts a very short workout session while Moments captures. No workout is saved.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Moments saves where you are, and looks up the local weather, when you capture a moment.</string>
 	<key>WKApplication</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>com.maclive.Moments</string>
 </dict>

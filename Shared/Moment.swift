@@ -158,6 +158,13 @@ enum Store {
             ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
+    #if os(macOS)
+    static func useWithoutCloud() throws {
+        opened = try ModelContainer(for: Moment.self, MomentPhoto.self, NamedPlace.self, configurations:
+            ModelConfiguration(url: configuration.url, cloudKitDatabase: .none))
+    }
+    #endif
+
     /// Opens a copy of a store from an older version, to check that it upgrades.
     static func testUpgrade(of url: URL) {
         do {

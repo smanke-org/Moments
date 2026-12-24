@@ -13,6 +13,7 @@ enum SchemaTools {
             switch words[1] {
             case "--init-schema": return run { try initialize() }
             case "--backup" where words.count > 2: return run { try backup(to: URL(filePath: words[2])) }
+            case "--restore" where words.count > 2: return run { try restore(from: URL(filePath: words[2])) }
             default: return nil
             }
         }
@@ -40,6 +41,12 @@ enum SchemaTools {
 
     private static func backup(to folder: URL) throws {
         try FileManager.default.moveItem(at: Backup.make(), to: folder)
+    }
+
+    /// Fills the store without iCloud; the release app uploads it the next time it opens. Run it with Moments closed.
+    private static func restore(from folder: URL) throws {
+        try Store.useWithoutCloud()
+        print("added, already here:", try Backup.restore(from: folder))
     }
 }
 #endif

@@ -9,14 +9,28 @@ struct SettingsView: View {
     @AppStorage(journalUsesShortcutKey) private var usesShortcut = false
     #if os(iOS)
     @State private var arrivals = ArrivalMonitor.shared
+    @AppStorage(AppLook.key) private var look = AppLook.system.rawValue
     #endif
     @State private var cloud = "Checking…"
     @State private var confirmForget = false
+    @State private var sync = SyncWatcher.shared
+
+    #if os(iOS)
+    private static let syncFooter = "Keeps the appearance and Add to Journal settings the same on your iPhone, iPad and Vision Pro. When I Arrive stays on this device."
+    #else
+    private static let syncFooter = "Keeps the Add to Journal settings the same on your iPhone, iPad and Vision Pro."
+    #endif
 
     var body: some View {
         NavigationStack {
             Form {
                 #if os(iOS)
+                Section {
+                    Picker("Appearance", selection: $look) {
+                        ForEach(AppLook.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .onChange(of: look) { AppLook.apply() }
+                }
                 Section {
                     Picker("Suggest a Moment", selection: $arrivals.mode) {
                         ForEach(ArrivalMode.allCases) { Text($0.title).tag($0) }
@@ -47,10 +61,19 @@ struct SettingsView: View {
                 BackupSection()
                 Section {
                     LabeledContent("iCloud", value: cloud)
-                } header: { Text("Sync") } footer: {
+                    if let date = sync.lastRefreshed { LabeledContent("Last Refreshed", value: date.formatted(date: .omitted, time: .shortened)) }
+                    Button(sync.isRefreshing ? "Refreshing…" : "Refresh Now") {
+                        // Refreshing can rebuild the list behind this sheet, so close it first.
+                        dismiss()
+                        Task { try? await Task.sleep(for: .seconds(0.7)); await sync.refresh() }
+                    }
+                    .disabled(sync.isRefreshing)
+                } header: { Text("Moments Sync") } footer: {
                     Text("Your moments sync privately through your own iCloud between your devices.")
                 }
+                SettingsSyncSection(title: "Sync Settings", footer: Self.syncFooter)
                 Section("About") {
+                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                     NavigationLink("Privacy Policy") { PrivacyPolicyView() }
                     Link("\(WeatherCredit.mark) Data Sources", destination: WeatherCredit.url)
                 }

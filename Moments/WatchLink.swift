@@ -29,6 +29,19 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        if let asked = message[WatchCapture.refreshKey] as? String {
+            Task { @MainActor in
+                // The moment the watch is showing, or your newest one.
+                let id = UUID(uuidString: asked)
+                var newest = FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+                newest.fetchLimit = 1
+                let context = Store.container.mainContext
+                let shown = id.flatMap { id in try? context.fetch(FetchDescriptor<Moment>(predicate: #Predicate { $0.id == id })).first }
+                guard let moment = try? shown ?? context.fetch(newest).first else { return replyHandler([:]) }
+                replyHandler(["id": moment.id.uuidString, "title": moment.title, "weather": moment.weatherLine ?? ""])
+            }
+            return
+        }
         guard let capture = WatchCapture(message: message) else { return replyHandler(["error": "unreadable"]) }
         Task { @MainActor in
             do { replyHandler(try await Self.save(capture)) } catch { replyHandler(["error": error.localizedDescription]) }

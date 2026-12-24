@@ -1,9 +1,11 @@
+#if os(macOS)
 import AppKit
+#endif
 import CloudKit
 import CoreData
 import SwiftData
 
-/// Keeps the Mac app current while it's open.
+/// Keeps the Mac app current while it's open, and does Refresh everywhere.
 ///
 /// SwiftData fetches from iCloud at launch, but on the Mac it often doesn't when another
 /// device uploads later, and there's no call to ask for a fetch. So this reads the records
@@ -20,6 +22,13 @@ final class SyncWatcher {
     var search = ""
     /// Reopening would cut off a voice note.
     @ObservationIgnored var isRecording = false
+    /// Captures being saved. Their moment belongs to the open store, so it mustn't be reopened.
+    @ObservationIgnored var saving = 0
+
+    private(set) var isRefreshing = false
+    /// Why the last Refresh didn't work.
+    var refreshProblem: String?
+    private(set) var lastRefreshed: Date?
 
     /// What tells one version of a moment from another; photos are compared by their stamp.
     private struct Snapshot: Equatable {
@@ -52,6 +61,7 @@ final class SyncWatcher {
             // An event also appears here when another device uploads, so look right away.
             MainActor.assumeIsolated { SyncWatcher.shared.core = core; SyncWatcher.shared.lastCheck = .distantPast }
         }
+        #if os(macOS)
         center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { SyncWatcher.shared.lastCheck = .distantPast }
         }
@@ -66,10 +76,57 @@ final class SyncWatcher {
                 await reopenIfNeeded()
             }
         }
+        #endif
     }
 
-    private func fetchChanges() async {
-        guard !isChecking else { return }
+    /// Refresh, from the button, the menu or pulling the list down: asks iCloud what has changed
+    /// now, and if this device is behind, opens the store again so it catches up.
+    func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        refreshProblem = nil
+        if let context = container?.mainContext, context.hasChanges { try? context.save() }
+        guard (try? await CKContainer(identifier: Store.cloudContainer).accountStatus()) == .available else {
+            refreshProblem = "Moments can't reach iCloud. Check that you're signed in and online."
+            return
+        }
+        while isChecking { try? await Task.sleep(for: .milliseconds(100)) }
+        if let error = await fetchChanges() {
+            refreshProblem = "iCloud didn't answer: \(error.localizedDescription)"
+            return
+        }
+        if await caughtUp(within: 2) { lastRefreshed = .now; return }
+        guard canReopen else {
+            refreshProblem = "Finish what's open, then refresh again."
+            return
+        }
+        await reopen()
+        if await caughtUp(within: 20) { lastRefreshed = .now }
+        else { refreshProblem = "iCloud is still sending changes. They'll appear as they arrive." }
+    }
+
+    private func caughtUp(within seconds: Int) async -> Bool {
+        for _ in 0..<(seconds * 4) {
+            if !differs() { return true }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return !differs()
+    }
+
+    /// Never pulls the store out from under a sheet, a voice note or a capture.
+    private var canReopen: Bool {
+        guard !isRecording, saving == 0 else { return false }
+        #if os(macOS)
+        return NSApp.modalWindow == nil && !NSApp.windows.contains { $0.attachedSheet != nil }
+        #else
+        return true
+        #endif
+    }
+
+    @discardableResult
+    private func fetchChanges() async -> Error? {
+        guard !isChecking else { return nil }
         isChecking = true
         defer { isChecking = false }
         lastCheck = .now
@@ -110,7 +167,11 @@ final class SyncWatcher {
         } catch {
             if (error as? CKError)?.code == .changeTokenExpired { token = nil; ids = [:]; remote = [:]; others = [] }
             log("check failed: \(error)")
+            // Nothing has been saved to iCloud yet, so there is nothing to be behind on.
+            if (error as? CKError)?.code == .zoneNotFound { return nil }
+            return error
         }
+        return nil
     }
 
     private func differs() -> Bool {
@@ -131,8 +192,11 @@ final class SyncWatcher {
         guard version != reopenedAtVersion, differs() else { differsSince = nil; return }
         let since = differsSince ?? .now
         differsSince = since
-        guard Date.now.timeIntervalSince(since) > 3, Date.now.timeIntervalSince(lastKey) > 6, NSApp.modalWindow == nil, !isRecording,
-              !NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { return }
+        guard Date.now.timeIntervalSince(since) > 3, Date.now.timeIntervalSince(lastKey) > 6, canReopen else { return }
+        await reopen()
+    }
+
+    private func reopen() async {
         log("reopening")
         reopenedAtVersion = version
         differsSince = nil
@@ -141,7 +205,7 @@ final class SyncWatcher {
         Store.close()
         // Let the views go first; they can't outlive their store. SwiftData keeps the old
         // container alive, and iCloud refuses a second one on the same file, so detach it.
-        try? await Task.sleep(for: .milliseconds(50))
+        try? await Task.sleep(for: .milliseconds(Self.viewsGo))
         if let coordinator = core?.persistentStoreCoordinator {
             for store in coordinator.persistentStores {
                 do { try coordinator.remove(store) } catch { log("couldn't detach: \(error)") }
@@ -150,6 +214,17 @@ final class SyncWatcher {
         core = nil
         container = Store.container
     }
+
+    #if os(macOS)
+    private static let viewsGo = 50
+    #else
+    private static let viewsGo = 150
+    #endif
+
+    #if DEBUG
+    /// What Refresh does when this device is behind.
+    func testReopen() async { await reopen() }
+    #endif
 
     private func log(_ text: String) {
         #if DEBUG

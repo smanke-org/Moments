@@ -10,6 +10,20 @@ struct MomentsApp: App {
         if ProcessInfo.processInfo.arguments.contains("-useShortcut") { UserDefaults.standard.set(true, forKey: journalUsesShortcutKey) }
         if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }
         if ProcessInfo.processInfo.arguments.contains("-selfTest") { Task { await SelfTest.run() } }
+        if ProcessInfo.processInfo.arguments.contains("-testRefresh") {
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                @MainActor func count() -> Int { (try? Store.container.mainContext.fetchCount(FetchDescriptor<Moment>())) ?? -1 }
+                print("REFRESHTEST before", count())
+                await SyncWatcher.shared.refresh()
+                print("REFRESHTEST after", count(), SyncWatcher.shared.refreshProblem ?? "ok", "settings sync:", SettingsSync.shared.isEnabled)
+                for _ in 0..<3 {
+                    await SyncWatcher.shared.testReopen()
+                    try? await Task.sleep(for: .seconds(2))
+                }
+                print("REFRESHTEST reopened three times, moments:", count())
+            }
+        }
         if let path = UserDefaults.standard.string(forKey: "testUpgrade") { Store.testUpgrade(of: URL(filePath: path)) }
         #if os(iOS)
         if ProcessInfo.processInfo.arguments.contains("-testArrival") {
@@ -48,8 +62,15 @@ struct MomentsApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { MomentListView() }
-            .modelContainer(Store.container)
+        WindowGroup {
+            Group {
+                // Nil for an instant while Refresh reopens the store.
+                if let container = SyncWatcher.shared.container { MomentListView().modelContainer(container) } else { Color.clear }
+            }
+            #if os(iOS)
+            .onAppear { AppLook.apply() }
+            #endif
+        }
     }
 }
 
@@ -64,6 +85,13 @@ final class AppState {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Before anything saves a setting: none saved means a brand-new install.
+        let newInstall = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).isEmpty
+        #if os(iOS)
+        SettingsSync.shared.onApply = { AppLook.apply() }
+        #endif
+        SettingsSync.shared.launch(newInstall: newInstall)
+        SyncWatcher.shared.start()
         #if os(iOS)
         // iOS may launch the app in the background just to report an arrival.
         ArrivalMonitor.shared.start()

@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Steve Manke. All rights reserved.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Moments listens while you speak a note, and turns it into text on your Mac.</string>
 </dict>

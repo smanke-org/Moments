@@ -12,6 +12,7 @@ struct MomentListView: View {
     @State private var showSettings = false
     @State private var app = AppState.shared
     @State private var journal = JournalButton()
+    @State private var sync = SyncWatcher.shared
 
     private var shown: [Moment] { search.isEmpty ? moments : moments.filter { $0.matches(search) } }
 
@@ -44,7 +45,21 @@ struct MomentListView: View {
             .navigationTitle("Moments")
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
             .safeAreaInset(edge: .bottom) { captureButton }
-            .toolbar { Button("Settings", systemImage: "gearshape") { showSettings = true } }
+            // Its own task: catching up can rebuild this list, which would cancel one tied to it.
+            .refreshable { await Task { await SyncWatcher.shared.refresh() }.value }
+            .toolbar {
+                ToolbarItem {
+                    Button { Task { await SyncWatcher.shared.refresh() } } label: {
+                        if sync.isRefreshing { ProgressView() } else { Label("Refresh", systemImage: "arrow.clockwise") }
+                    }
+                    .disabled(sync.isRefreshing || isCapturing)
+                    .accessibilityLabel("Refresh")
+                }
+                ToolbarItem { Button("Settings", systemImage: "gearshape") { showSettings = true } }
+            }
+            .alert("Couldn't Refresh", isPresented: Binding(get: { sync.refreshProblem != nil }, set: { if !$0 { sync.refreshProblem = nil } })) {
+                Button("OK") {}
+            } message: { Text(sync.refreshProblem ?? "") }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .onChange(of: app.captureRequested, initial: true) { _, requested in
                 guard requested else { return }
@@ -69,6 +84,9 @@ struct MomentListView: View {
                 ContentUnavailableView("No Moment Selected", systemImage: "mappin.and.ellipse")
             }
         }
+        // Refresh can rebuild this view; open the moment that was showing.
+        .onAppear { if selection == nil { selection = moments.first { $0.id == sync.selectedID } } }
+        .onChange(of: selection) { sync.selectedID = selection?.id }
         .onChange(of: moments, initial: true) { _, moments in
             if let selection, !moments.contains(selection) { self.selection = nil }
             if selection == nil, width == .regular { selection = moments.first }

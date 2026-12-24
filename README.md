@@ -24,8 +24,10 @@ There is no download yet. Moments is an early version that you build yourself; s
 - **Apple Watch app** with a watch face button, a Control Center button, and Action button support on Apple Watch Ultra (Settings > Action Button > Workout > Moments, after tapping Set Up Action Button in the app; or Shortcut > Capture Moment). Your iPhone adds the weather and place name; if it's out of reach, the capture waits until it's back.
 - **Vision Pro app**: apps can't use its cameras, so tap Take Photo and press the top button. The new photo goes into your moment.
 - **iPad layout** with your moments and the open one side by side, in any orientation.
-- **iCloud sync** between iPhone, iPad, Mac and Vision Pro.
-- **Mac app** to search moments, edit notes, drag photos into other apps and start Journal entries.
+- **iCloud sync** between iPhone, iPad, Mac and Vision Pro, with a **Refresh** button on every device that checks for changes right away. On Apple Watch it sends anything still waiting to your iPhone.
+- **Settings sync** (off by default): one switch keeps your Macs' settings the same, another does the same for iPhone, iPad and Vision Pro.
+- **Mac app** to search moments, edit notes, drag photos into other apps and start Journal entries. It can live in the Dock, the menu bar or both, has built-in help, and can update itself once there are releases to download.
+- **Command line tool and MCP server** on the Mac, so scripts and AI assistants can list, search and edit moments.
 
 ## Using it with Journal
 
@@ -66,10 +68,23 @@ Before a release build, deploy the CloudKit schema to Production. Debug builds u
 | `Widgets` | Control and widgets |
 | `Watch`, `WatchWidgets` | Apple Watch app, watch face button and control |
 | `Vision` | Vision Pro photo capture; the rest is shared with `Moments` |
-| `Mac` | Mac app |
-| `Tools` | Icon generator (`Tools/make_icns.sh`) |
+| `Mac` | Mac app. `Mac/Suite` holds the parts shared with my other apps (updates, menus, settings, help) and `Mac/Agent` the command line tool |
+| `Tools` | Icon generator (`Tools/make_icns.sh`) and disk image layout |
 
-Debug builds take `-selfTest`, `-testWeather`, `-testArrival` and `-testSync` launch arguments that print a result. `-logSync` makes the Mac app print its sync activity.
+`./release.sh <version>` builds the Mac app, signs and notarizes it, and publishes a disk image as a GitHub release. The Mac app looks for updates there, which needs the repository to be public. `MomentsMac App Store` is the sandboxed build for the Mac App Store, without the updater.
+
+### Command line
+
+The Mac app's own binary is the tool, and it talks to the running app:
+
+```sh
+ln -s /Applications/Moments.app/Contents/MacOS/Moments ~/.local/bin/moments
+moments help
+moments list --search coffee --json
+claude mcp add --scope user moments -- /Applications/Moments.app/Contents/MacOS/Moments mcp
+```
+
+Debug builds take `-selfTest`, `-testWeather`, `-testArrival`, `-testRefresh` and `-testSync` launch arguments that print a result. `-logSync` makes the Mac app print its sync activity.
 
 ## License
 

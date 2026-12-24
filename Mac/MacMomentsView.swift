@@ -51,6 +51,15 @@ struct MacMomentsView: View {
             .onDeleteCommand { toDelete = selection }
             .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather, dates")
             .navigationSplitViewColumnWidth(min: 240, ideal: 290)
+            .toolbar {
+                ToolbarItem {
+                    Button { Task { await sync.refresh() } } label: {
+                        if sync.isRefreshing { ProgressView().controlSize(.small) } else { Label("Refresh", systemImage: "arrow.clockwise") }
+                    }
+                    .disabled(sync.isRefreshing)
+                    .help("Check iCloud for changes now (⌘R)")
+                }
+            }
             .overlay {
                 if moments.isEmpty {
                     ContentUnavailableView("No Moments Yet", systemImage: "mappin.and.ellipse",
@@ -64,6 +73,9 @@ struct MacMomentsView: View {
         .onChange(of: moments, initial: true) {
             if selection == nil { sync.selectedID = moments.first?.id }
         }
+        .alert("Couldn't Refresh", isPresented: Binding(get: { sync.refreshProblem != nil }, set: { if !$0 { sync.refreshProblem = nil } })) {
+            Button("OK") {}
+        } message: { Text(sync.refreshProblem ?? "") }
         .sheet(item: $toRename) { RenamePlaceView(moment: $0) }
         .confirmationDialog("Delete This Moment?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                             presenting: toDelete) { moment in

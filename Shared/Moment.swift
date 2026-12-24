@@ -131,10 +131,21 @@ enum Store {
         if let opened { return opened }
         do {
             let container = try ModelContainer(for: Moment.self, MomentPhoto.self, NamedPlace.self, configurations:
-                ModelConfiguration(cloudKitDatabase: .private(cloudContainer)))
+                configuration)
             opened = container
             return container
         } catch { fatalError("Could not open the moments store: \(error)") }
+    }
+
+    private static var configuration: ModelConfiguration {
+        #if os(macOS)
+        // Outside the sandbox the default place is shared by every app that doesn't choose one.
+        let folder = URL.applicationSupportDirectory.appending(path: "Moments", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return ModelConfiguration(url: folder.appending(path: "Moments.store"), cloudKitDatabase: .private(cloudContainer))
+        #else
+        return ModelConfiguration(cloudKitDatabase: .private(cloudContainer))
+        #endif
     }
 
     /// The next use opens the store again, which makes it fetch from iCloud.

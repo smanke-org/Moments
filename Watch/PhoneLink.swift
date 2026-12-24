@@ -41,6 +41,44 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         WCSession.default.transferUserInfo(capture.message)
     }
 
+    private(set) var isRefreshing = false
+
+    /// Sends anything still waiting, then shows what the iPhone has.
+    func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else {
+            session.activate()
+            resend()
+            last = pending.last.map { Status(id: $0.id, title: "Saved", detail: "Your iPhone isn't answering. It sends when it is.") }
+                ?? Status(id: UUID(), title: "Can't reach your iPhone", detail: "Bring it near and try again")
+            return
+        }
+        // The iPhone saves each capture once, so sending one that's also queued is safe.
+        for capture in pending {
+            if await ask(capture.message)?["title"] != nil { pending.removeAll { $0.id == capture.id } }
+        }
+        guard let reply = await ask([WatchCapture.refreshKey: last?.id.uuidString ?? ""]) else {
+            last = Status(id: last?.id ?? UUID(), title: "Can't reach your iPhone", detail: "Try again in a moment")
+            return
+        }
+        guard let title = reply["title"], let id = reply["id"].flatMap(UUID.init) else {
+            last = Status(id: UUID(), title: "No moments yet", detail: "Tap Capture to save one")
+            return
+        }
+        let weather = reply["weather"] ?? ""
+        last = Status(id: id, title: title, detail: weather.isEmpty ? "Up to date" : weather, showsWeather: !weather.isEmpty)
+    }
+
+    private func ask(_ message: [String: Any]) async -> [String: String]? {
+        await withCheckedContinuation { done in
+            WCSession.default.sendMessage(message, replyHandler: { done.resume(returning: $0 as? [String: String]) },
+                                          errorHandler: { _ in done.resume(returning: nil) })
+        }
+    }
+
     /// Anything still waiting that the system isn't already delivering.
     private func resend() {
         let moving = Set(WCSession.default.outstandingUserInfoTransfers.compactMap { WatchCapture(message: $0.userInfo)?.id })

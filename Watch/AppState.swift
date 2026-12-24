@@ -9,7 +9,7 @@ final class AppState {
 
     private(set) var isCapturing = false
     private(set) var problem: String?
-    @ObservationIgnored private var latest: (id: UUID, pressed: Date)?
+    @ObservationIgnored private var latest: (id: UUID, pressed: Date, saved: Bool)?
 
     /// Set by the buttons outside the app.
     var captureRequested: Bool {
@@ -17,15 +17,16 @@ final class AppState {
         set { if newValue { capture(from: "button") } }
     }
 
-    /// Every press is its own capture. One that's stuck because the watch paused the app never blocks the next.
+    /// Each press is its own capture, unless one was just made. One that's stuck because the watch paused the app never blocks the next.
     @discardableResult
     func capture(from source: String) -> Task<Void, Never>? {
         let pressed = Date.now, id = UUID()
-        if let latest, isCapturing, pressed.timeIntervalSince(latest.pressed) < 3 {
+        // One press can arrive twice, and nobody wants two moments from the same few seconds.
+        if let latest, isCapturing || latest.saved, pressed.timeIntervalSince(latest.pressed) < 3 {
             PressLog.add(pressed, source, "repeat")
             return nil
         }
-        latest = (id, pressed)
+        latest = (id, pressed, false)
         isCapturing = true
         problem = nil
         WKInterfaceDevice.current().play(.start)
@@ -45,6 +46,7 @@ final class AppState {
             PressLog.add(pressed, source, outcome)
             if latest?.id == id {
                 isCapturing = false
+                latest?.saved = trouble == nil
                 problem = trouble
                 WKInterfaceDevice.current().play(trouble == nil ? .success : .failure)
             }

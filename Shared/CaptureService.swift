@@ -16,6 +16,8 @@ struct Arrival {
 enum CaptureService {
     /// Saves the place first, so a weather or network failure never loses a moment.
     static func capture() async throws -> Moment {
+        SyncWatcher.shared.saving += 1
+        defer { SyncWatcher.shared.saving -= 1 }
         let fix = try await LocationFix.current()
         let moment = Moment(date: .now, coordinate: fix.coordinate,
                             altitude: fix.verticalAccuracy > 0 ? fix.altitude : nil)
@@ -30,6 +32,8 @@ enum CaptureService {
 
     /// Saves a place the phone already noticed, dated when you got there.
     static func save(arrival: Arrival) async throws -> Moment {
+        SyncWatcher.shared.saving += 1
+        defer { SyncWatcher.shared.saving -= 1 }
         let moment = Moment(date: arrival.date, coordinate: arrival.coordinate, altitude: arrival.altitude)
         if let id = arrival.id { moment.id = id }
         moment.placeName = arrival.placeName

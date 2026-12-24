@@ -9,6 +9,8 @@ struct WatchCapture: Codable, Equatable, Identifiable {
     var altitude: Double?
 
     private static let key = "capture"
+    /// Asks the iPhone for a moment's place and weather; the value is its ID, or empty for the newest.
+    static let refreshKey = "refresh"
 
     var message: [String: Any] { (try? JSONEncoder().encode(self)).map { [Self.key: $0] } ?? [:] }
 

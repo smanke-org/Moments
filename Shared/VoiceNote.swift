@@ -163,9 +163,7 @@ struct VoiceNoteControl: View {
         }
         .onDisappear { voice.stop() }
         .onChange(of: voice.state) { _, state in
-            #if os(macOS)
             SyncWatcher.shared.isRecording = state != .idle
-            #endif
         }
         .alert("Couldn't Take a Voice Note", isPresented: Binding(get: { voice.problem != nil }, set: { if !$0 { voice.problem = nil } })) {
             Button("OK") {}

@@ -6,12 +6,19 @@ struct MomentsWatchApp: App {
         PhoneLink.shared.start()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-testPress") { Task { _ = try? await CaptureWorkoutIntent().perform() } }
+        if ProcessInfo.processInfo.arguments.contains("-testRefresh") {
+            Task {
+                try? await Task.sleep(for: .seconds(4))
+                await PhoneLink.shared.refresh()
+                print("REFRESHTEST", PhoneLink.shared.last?.title ?? "-", "|", PhoneLink.shared.last?.detail ?? "-")
+            }
+        }
         #endif
     }
 
     var body: some Scene {
         WindowGroup {
-            WatchCaptureView().onOpenURL { if $0.host() == "capture" { AppState.shared.captureRequested = true } }
+            NavigationStack { WatchCaptureView() }.onOpenURL { if $0.host() == "capture" { AppState.shared.captureRequested = true } }
         }
     }
 }
@@ -40,6 +47,14 @@ struct WatchCaptureView: View {
             }
         }
         .navigationTitle("Moments")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { Task { await link.refresh() } } label: {
+                    if link.isRefreshing { ProgressView() } else { Label("Refresh", systemImage: "arrow.clockwise") }
+                }
+                .disabled(link.isRefreshing || app.isCapturing)
+            }
+        }
         .sheet(isPresented: $showsCredit) { WeatherCreditView() }
     }
 

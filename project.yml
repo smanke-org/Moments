@@ -6,13 +6,22 @@ options:
     macOS: "26.0"
     watchOS: "26.0"
     visionOS: "26.0"
+# Release is the Mac app from GitHub, which updates itself. AppStore is the sandboxed Mac App Store
+# build, which has no updater.
+configs:
+  Debug: debug
+  Release: release
+  AppStore: release
 settings:
+  configs:
+    AppStore:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APPSTORE"
   base:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 32CWL275JJ
-    MARKETING_VERSION: "0.4.4"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "0.4.5"
+    CURRENT_PROJECT_VERSION: "10"
 targets:
   Moments:
     type: application
@@ -49,6 +58,7 @@ targets:
         com.apple.developer.weatherkit: true
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)com.maclive.Moments
         aps-environment: development
   MomentsWidgets:
     type: app-extension
@@ -148,6 +158,7 @@ targets:
         com.apple.developer.weatherkit: true
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)com.maclive.Moments
         aps-environment: development
   # Same bundle ID as the iPhone and iPad app, so both use one App ID, WeatherKit and iCloud container.
   MomentsMac:
@@ -160,6 +171,10 @@ targets:
         PRODUCT_NAME: Moments
         PRODUCT_MODULE_NAME: MomentsMac
         ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Mac/MomentsMac.entitlements
+      configs:
+        AppStore:
+          CODE_SIGN_ENTITLEMENTS: Mac/MomentsMac-AppStore.entitlements
     info:
       path: Mac/Info.plist
       properties:
@@ -167,16 +182,19 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconFile: AppIcon
+        NSHumanReadableCopyright: "© 2026 Steve Manke. All rights reserved."
         LSApplicationCategoryType: public.app-category.lifestyle
         NSMicrophoneUsageDescription: "Moments listens while you speak a note, and turns it into text on your Mac."
-    entitlements:
-      path: Mac/MomentsMac.entitlements
-      properties:
-        com.apple.security.app-sandbox: true
-        com.apple.security.network.client: true
-        com.apple.security.files.user-selected.read-write: true
-        com.apple.security.device.audio-input: true
-        com.apple.developer.weatherkit: true
-        com.apple.developer.icloud-services: [CloudKit]
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.maclive.Moments]
-        com.apple.developer.aps-environment: development
+    # The entitlements are plain files, so the App Store build can have its own. The GitHub build
+    # isn't sandboxed: it installs its own updates, and a sandboxed app can't replace itself.
+schemes:
+  MomentsMac:
+    build:
+      targets: {MomentsMac: all}
+    run: {config: Debug}
+    archive: {config: Release}
+  MomentsMac App Store:
+    build:
+      targets: {MomentsMac: all}
+    run: {config: AppStore}
+    archive: {config: AppStore}

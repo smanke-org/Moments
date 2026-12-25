@@ -9,7 +9,7 @@ struct MomentsApp: App {
         #if DEBUG
         if DemoMoments.isOn {
             DemoMoments.open()
-            if CommandLine.arguments.contains("-demoDetail") { AppState.shared.momentToOpen = DemoMoments.newest }
+            if CommandLine.arguments.contains("-demoDetail") { AppState.shared.momentToOpen = DemoMoments.picked }
         }
         if ProcessInfo.processInfo.arguments.contains("-useShortcut") { UserDefaults.standard.set(true, forKey: journalUsesShortcutKey) }
         if ProcessInfo.processInfo.arguments.contains("-seedSample") { SampleMoment.insert() }

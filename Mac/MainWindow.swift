@@ -22,7 +22,11 @@ final class MainWindow {
             window.setContentSize(NSSize(width: 980, height: 720))
             window.isReleasedWhenClosed = false
             window.center()
+            #if DEBUG
+            if DemoMoments.isOn { placeForPicture(window) } else { window.setFrameAutosaveName("MomentsMain") }
+            #else
             window.setFrameAutosaveName("MomentsMain")
+            #endif
             self.window = window
         }
         AppPresence.willShowWindow()
@@ -31,6 +35,17 @@ final class MainWindow {
         // A new window puts the cursor in the notes with all of them selected, where one stray key replaces them.
         if isNew { DispatchQueue.main.async { [window] in window?.makeFirstResponder(nil) } }
     }
+
+    #if DEBUG
+    /// On a Retina display, where a picture has twice the detail. Repeated, since a window manager may move it.
+    private func placeForPicture(_ window: NSWindow) {
+        guard let area = NSScreen.screens.first(where: { $0.backingScaleFactor > 1 })?.visibleFrame else { return }
+        let size = NSSize(width: 1200, height: 750)
+        let frame = NSRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height)
+        for delay in 0...4 { DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(delay)) { window.setFrame(frame, display: true) } }
+        if UserDefaults.standard.object(forKey: "demoPick") != nil { SyncWatcher.shared.selectedID = DemoMoments.picked?.id }
+    }
+    #endif
 
     /// Refresh from a menu, where there may be no window to show a problem in.
     func refresh() {

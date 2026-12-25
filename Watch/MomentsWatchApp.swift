@@ -6,6 +6,7 @@ struct MomentsWatchApp: App {
         PhoneLink.shared.start()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demo") { PhoneLink.shared.showDemo() }
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-demo") }) { ActionButton.shared.showDemo() }
         if ProcessInfo.processInfo.arguments.contains("-testPress") { Task { _ = try? await CaptureWorkoutIntent().perform() } }
         if ProcessInfo.processInfo.arguments.contains("-testRefresh") {
             Task {

@@ -41,6 +41,11 @@ final class ActionButton {
     @ObservationIgnored private let store = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
 
+    #if DEBUG
+    /// `-demo` or `-demoEmpty`: as it looks once the Action button is set up.
+    func showDemo() { needsSetup = false }
+    #endif
+
     func setUp() async {
         try? await store.requestAuthorization(toShare: [.workoutType()], read: [])
         needsSetup = store.authorizationStatus(for: .workoutType()) == .notDetermined

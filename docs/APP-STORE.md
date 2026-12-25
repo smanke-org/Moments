@@ -77,7 +77,21 @@ No account or sign-in is needed. Tap Capture, allow location, and a moment appea
 - **Weather:** the Apple Weather mark and the link to its data sources appear wherever weather is shown.
 - **Journal:** moments go to Journal through the standard share sheet. The shortcut in Settings is optional.
 
+## Screenshots
+
+In `Code Test/Moments App Store Screenshots` (not in this repository), PNG, no transparency, already at Apple's sizes. The moments in them are made up.
+
+| Folder | Upload to | Pictures |
+| --- | --- | --- |
+| iPhone medium 1206x2622 | iPhone with Dynamic Island (medium display), required | 4 |
+| iPhone large 1320x2868 | iPhone with Dynamic Island (large display) | 4 |
+| iPad 13-inch 2064x2752 | iPad 13" | 3 |
+| Apple Watch Ultra 3 422x514 | Apple Watch | 2 |
+| Vision Pro 3840x2160 | Apple Vision Pro | 2 |
+| Mac 2880x1800 | Mac | 3 |
+
+To retake them, run a debug build with `-demo`: `-demoDetail` opens a moment, `-demoPick 3` chooses the fourth, and on the Mac `-demoLight` uses the light look.
+
 ## Still needed
 
-- Screenshots at App Store sizes (no transparency) for iPhone 6.9", iPad 13", Apple Watch Ultra, Vision Pro and Mac. The pictures in `docs/images` are sized for the web.
 - Age rating questionnaire and export compliance (standard encryption only).

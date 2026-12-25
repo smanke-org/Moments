@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if DemoMoments.isOn {
             DemoMoments.open()
             NSApp.mainMenu = makeMainMenu()
-            NSApp.appearance = NSAppearance(named: .darkAqua)
+            NSApp.appearance = NSAppearance(named: CommandLine.arguments.contains("-demoLight") ? .aqua : .darkAqua)
             // Drawn as the active window without taking the keyboard from anyone.
             let yes = imp_implementationWithBlock({ _ in true } as @convention(block) (AnyObject) -> Bool)
             for name in ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "_hasKeyAppearance", "_hasMainAppearance"] {

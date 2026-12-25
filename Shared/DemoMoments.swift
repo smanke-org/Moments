@@ -25,8 +25,10 @@ enum DemoMoments {
         try? context.save()
     }
 
-    static var newest: Moment? {
-        try? Store.container.mainContext.fetch(FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)])).first
+    /// The newest, or `-demoPick 3` for the fourth in the list.
+    static var picked: Moment? {
+        let all = (try? Store.container.mainContext.fetch(FetchDescriptor<Moment>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
+        return all.dropFirst(UserDefaults.standard.integer(forKey: "demoPick")).first
     }
 
     private static func add(_ daysAgo: Int, _ hour: Int, _ minute: Int, _ place: String, _ latitude: Double, _ longitude: Double,

@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// About Moments: the icon, version and copyright, then what changed in the last 10
-/// releases, from their GitHub release notes. (The standard About panel can't show notes
+/// releases, from their GitHub release notes, or in the App Store build the notes written
+/// into it. (The standard About panel can't show notes
 /// that arrive after it opens.)
 @MainActor
 final class AboutWindow {
@@ -55,7 +56,9 @@ private struct AboutView: View {
                 } else if entries != nil {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("There are no published release notes yet, or they couldn't be loaded.")
+                        #if !APPSTORE
                         Link("Read them on GitHub", destination: ReleaseNotes.allReleasesURL)
+                        #endif
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {
@@ -64,7 +67,9 @@ private struct AboutView: View {
             }
             .frame(height: 360)
             HStack {
+                #if !APPSTORE
                 Link("All releases on GitHub", destination: ReleaseNotes.allReleasesURL)
+                #endif
                 Spacer()
                 Link("Our other apps", destination: AppLinks.otherApps)
             }

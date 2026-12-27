@@ -21,7 +21,17 @@ enum ReleaseNotes {
     /// `count` (`recentCount` unless About asks for more), or more when the user skipped more
     /// than that, so every new one shows.
     /// Releases newer than `newAfter` are marked New. Empty if GitHub can't be reached.
+    ///
+    /// The App Store build never contacts GitHub: it shows the notes written into it (`bundled`).
     static func fetch(newAfter: String?, through: String, count: Int = recentCount) async -> [Entry] {
+        #if APPSTORE
+        return bundled
+            .filter { !UpdateController.isNewer($0.version, than: through) }
+            .map { note in
+                Entry(version: note.version, notes: note.notes,
+                      isNew: newAfter.map { UpdateController.isNewer(note.version, than: $0) } ?? (note.version == through))
+            }
+        #else
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(UpdateController.repository)/releases?per_page=50")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("\(AppInfo.name)/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
@@ -42,7 +52,19 @@ enum ReleaseNotes {
         }
         let sorted = entries.sorted { UpdateController.isNewer($0.version, than: $1.version) }
         return Array(sorted.prefix(max(count, sorted.count { $0.isNew })))
+        #endif
     }
+
+    #if APPSTORE
+    /// What changed in each version, newest first. Add an entry before each App Store build.
+    private static let bundled: [(version: String, notes: String)] = [
+        ("1.0.1", """
+            The first App Store release for the Mac.
+            - See, search and edit the moments you capture on your other devices, synced through iCloud.
+            - Add notes and photos, then send a moment or a whole day to Journal.
+            """),
+    ]
+    #endif
 
     /// A release body as styled text: **bold**, *italic*, `code` and links work, and list
     /// items get bullets.
@@ -187,7 +209,9 @@ private struct WhatsNewSheet: View {
                 } else if entries != nil {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("There are no published release notes yet, or they couldn't be loaded.")
+                        #if !APPSTORE
                         Link("Read them on GitHub", destination: ReleaseNotes.allReleasesURL)
+                        #endif
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {

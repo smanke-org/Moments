@@ -1,23 +1,18 @@
-# App Store submission notes
+# App Store submission
 
-Everything to paste into App Store Connect for Moments 1.0.0. Nothing has been uploaded yet.
+App Store Connect record created December 30, 2026 (Apple ID 6854160108) with the iOS, macOS and visionOS
+platforms under one bundle ID, `com.maclive.Moments`. Builds uploaded the same day:
 
-## Builds
-
-Three archives, all 1.0.0 (11), are in Xcode's Organizer (Window > Organizer), dated December 24, 2026:
-
-| Archive | Covers | Bundle ID |
+| Archive | Version | Devices |
 | --- | --- | --- |
-| Moments iPhone 1.0.0 | iPhone, iPad and Apple Watch | com.maclive.Moments |
-| Moments Vision 1.0.0 | Apple Vision Pro | com.maclive.Moments |
-| Moments Mac App Store 1.0.0 | Mac | com.maclive.Moments |
+| Moments iPhone | 1.0.0 (11) | iPhone, iPad, Apple Watch |
+| Moments Vision | 1.0.0 (11) | Apple Vision Pro |
+| Moments Mac App Store | 1.0.1 (12) | Mac |
 
-All three share one bundle ID, so make one app record with the iOS, macOS and visionOS platforms.
-For each archive choose Distribute App > App Store Connect.
-
-**Don't submit the Mac 1.0.0 archive.** 1.0.1 fixes its menus and Dock icon with Show in Dock off, and
-stops About and What's New contacting GitHub. Archive it with the `MomentsMac App Store` scheme. The
-iPhone and Vision Pro archives aren't affected. Apple reviews each platform on its own.
+The Mac 1.0.0 archive was never uploaded: 1.0.1 fixes its menus and Dock icon with Show in Dock off, and
+stops About and What's New contacting GitHub. Archive the Mac with the `MomentsMac App Store` scheme.
+Apple reviews each platform on its own. App Store Connect only keeps the review notes once the contact
+details are filled in.
 
 ## App information
 
@@ -34,6 +29,8 @@ iPhone and Vision Pro archives aren't affected. Apple reviews each platform on i
 ## Promotional text
 
 Capture the moment now, and write about it later. One tap saves the place, the time and the weather, ready for your next Journal entry.
+
+Mac: Turn the moments you captured on your iPhone, iPad, Apple Watch or Vision Pro into journal entries, with the place, time and weather already there.
 
 ## Description (iPhone and iPad)
 
@@ -140,7 +137,7 @@ No account or sign-in is needed. Tap Capture, allow location, and a moment appea
 
 The Mac app shows, searches and edits moments captured on the person's other devices; it doesn't capture. To review it without another device, unzip the attached sample backup, open Settings > Backup, and restore it. The moments in it are made up. Then select a moment to add a note or photo, or click Add to Journal.
 
-(Attach a zipped sample backup to the Mac submission.)
+The sample is `Sample Backup/Moments Sample Backup.zip` in the screenshots folder, attached to the Mac version. To make it again: a debug build with `--backup <folder> -demo`, then zip the folder.
 
 ## Screenshots
 

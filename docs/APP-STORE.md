@@ -154,6 +154,14 @@ In `Code Test/Moments App Store Screenshots` (not in this repository), PNG, no t
 
 To retake them, run a debug build with `-demo`: `-demoDetail` opens a moment, `-demoPick 3` chooses the fourth, and on the Mac `-demoLight` uses the light look.
 
-## Still needed
+## Submitted
 
-- Age rating questionnaire and export compliance (standard encryption only).
+December 30, 2026: iOS (iPhone, iPad and Watch) 1.0.0 (11), visionOS 1.0.0 (11) and macOS 1.0.1 (12), each as its own submission. Each version goes on sale automatically once approved.
+
+Answers given:
+
+- Age rating: 4+.
+- Content rights: uses third-party content (Apple Weather and Maps), with the rights to it.
+- App Privacy: Data Not Collected.
+- Encryption: none of the listed algorithms.
+- App Motion (Vision Pro only, required before it can be submitted): no high motion.

@@ -165,3 +165,5 @@ Answers given:
 - App Privacy: Data Not Collected.
 - Encryption: none of the listed algorithms.
 - App Motion (Vision Pro only, required before it can be submitted): no high motion.
+
+The same day Apple asked for more information about iOS 1.0.0 (Guideline 2.1): a screen recording and written answers. Sent and resubmitted with the same build; see [APP-REVIEW-REPLY.md](APP-REVIEW-REPLY.md).

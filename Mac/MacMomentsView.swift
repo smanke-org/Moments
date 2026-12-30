@@ -49,7 +49,10 @@ struct MacMomentsView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if shown.contains(where: { $0.weatherLine != nil }) { WeatherCreditLink().padding(.vertical, 8) }
+                if shown.contains(where: { $0.weatherLine != nil }) {
+                    // Solid behind it, so moments scrolling past don't show through.
+                    WeatherCreditLink().padding(.vertical, 8).frame(maxWidth: .infinity).background(.bar)
+                }
             }
             .onDeleteCommand { toDelete = selection }
             .searchable(text: $sync.search, placement: .sidebar, prompt: "Places, notes, weather, dates")

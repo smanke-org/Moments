@@ -40,6 +40,8 @@ enum SchemaTools {
     }
 
     private static func backup(to folder: URL) throws {
+        // With `-demo`: the made-up moments, for Apple's reviewer.
+        if DemoMoments.isOn { DemoMoments.open() }
         try FileManager.default.moveItem(at: Backup.make(), to: folder)
     }
 
